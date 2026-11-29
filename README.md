@@ -3,6 +3,16 @@
 Personal portfolio template for [simoouahbi.github.io](https://simoouahbi.github.io/).
 Profile details, media, and public tracks are intentionally left empty.
 
+## GitHub contribution activity
+
+<div align="center">
+  <a href="https://github.com/simoouahbi">
+    <img src="public/assets/github-contribution-stats.svg" width="760" alt="Daily GitHub contribution activity for simoouahbi" />
+  </a>
+</div>
+
+The chart is generated from GitHub's contribution calendar and refreshed daily.
+
 ## Development
 
 ```sh
