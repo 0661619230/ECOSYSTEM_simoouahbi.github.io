@@ -1,13 +1,13 @@
 {
   "method": "first-party source file bytes",
-  "totalSourceBytes": 308176,
+  "totalSourceBytes": 308731,
   "languages": [
     {
       "name": "Rust",
       "extension": ".rs",
       "starterDirectory": "starters/rust",
       "fileCount": 1,
-      "sourceBytes": 3042,
+      "sourceBytes": 2932,
       "actualPercent": 1,
       "equalPercent": 12.5
     },
@@ -16,8 +16,8 @@
       "extension": ".go",
       "starterDirectory": "starters/go",
       "fileCount": 2,
-      "sourceBytes": 2721,
-      "actualPercent": 0.9,
+      "sourceBytes": 2599,
+      "actualPercent": 0.8,
       "equalPercent": 12.5
     },
     {
@@ -25,7 +25,7 @@
       "extension": ".py",
       "starterDirectory": "starters/python",
       "fileCount": 4,
-      "sourceBytes": 6244,
+      "sourceBytes": 6161,
       "actualPercent": 2,
       "equalPercent": 12.5
     },
@@ -34,8 +34,8 @@
       "extension": ".ts, .tsx",
       "starterDirectory": "starters/typescript",
       "fileCount": 28,
-      "sourceBytes": 170257,
-      "actualPercent": 55.2,
+      "sourceBytes": 167717,
+      "actualPercent": 54.3,
       "equalPercent": 12.5
     },
     {
@@ -43,8 +43,8 @@
       "extension": ".js, .mjs, .cjs",
       "starterDirectory": "starters/javascript",
       "fileCount": 8,
-      "sourceBytes": 43387,
-      "actualPercent": 14.1,
+      "sourceBytes": 42243,
+      "actualPercent": 13.7,
       "equalPercent": 12.5
     },
     {
@@ -52,7 +52,7 @@
       "extension": ".sql",
       "starterDirectory": "starters/sql",
       "fileCount": 5,
-      "sourceBytes": 2224,
+      "sourceBytes": 2153,
       "actualPercent": 0.7,
       "equalPercent": 12.5
     },
@@ -61,8 +61,8 @@
       "extension": ".css",
       "starterDirectory": "starters/css",
       "fileCount": 5,
-      "sourceBytes": 78180,
-      "actualPercent": 25.4,
+      "sourceBytes": 82865,
+      "actualPercent": 26.8,
       "equalPercent": 12.5
     },
     {
@@ -70,7 +70,7 @@
       "extension": ".html, .htm",
       "starterDirectory": "starters/html",
       "fileCount": 2,
-      "sourceBytes": 2121,
+      "sourceBytes": 2061,
       "actualPercent": 0.7,
       "equalPercent": 12.5
     }

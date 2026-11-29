@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +45,8 @@ async function collectSourceFiles(directory) {
     const language = extensions.get(path.extname(entry.name).toLowerCase());
     if (!language) continue;
 
-    const size = (await stat(fullPath)).size;
+    const source = await readFile(fullPath, 'utf8');
+    const size = Buffer.byteLength(source.replace(/\r\n?/g, '\n'), 'utf8');
     const total = totals.get(language);
     total.bytes += size;
     total.fileCount += 1;
