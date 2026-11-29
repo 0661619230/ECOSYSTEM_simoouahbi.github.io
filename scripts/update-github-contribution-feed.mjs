@@ -26,7 +26,7 @@ if (!site || !/^[a-z0-9-]+$/.test(site)) {
   throw new Error('Set CONTRIBUTION_SITE to the client site ID.');
 }
 if (!repository || !/^[\w.-]+\/[\w.-]+$/.test(repository)) {
-  throw new Error('Set CONTRIBUTION_REPOSITORY to the owner/repository to count.');
+  throw new Error('Set CONTRIBUTION_REPOSITORY to the owner/repository for feed metadata.');
 }
 if (!branch) {
   throw new Error('Set CONTRIBUTION_BRANCH to the branch to count.');
@@ -40,47 +40,86 @@ const dates = Array.from({ length: 7 }, (_, index) => {
   return date.toISOString().slice(0, 10);
 });
 const from = `${dates[0]}T00:00:00Z`;
-
 const contributionCounts = new Map(dates.map((date) => [date, 0]));
-const headers = {
-  accept: 'application/vnd.github+json',
-  'user-agent': 'github-repository-commit-feed',
-};
-const token = process.env.GITHUB_TOKEN?.trim() || process.env.GITHUB_PAT?.trim();
-if (token) headers.authorization = `Bearer ${token}`;
+const token = process.env.GITHUB_PAT?.trim() || process.env.GITHUB_TOKEN?.trim();
+if (!token) {
+  throw new Error('Set GITHUB_PAT or GITHUB_TOKEN to read the GitHub contribution calendar.');
+}
 
-for (let page = 1; ; page += 1) {
-  const url = new URL(`https://api.github.com/repos/${repository}/commits`);
-  url.searchParams.set('sha', branch);
-  url.searchParams.set('since', from);
-  url.searchParams.set('until', now.toISOString());
-  url.searchParams.set('per_page', '100');
-  url.searchParams.set('page', String(page));
-
-  const response = await fetch(url, {
-    headers,
-    signal: AbortSignal.timeout(30_000),
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub commit request failed with HTTP ${response.status}.`);
-  }
-
-  const commits = await response.json();
-  if (!Array.isArray(commits)) {
-    throw new Error('GitHub returned an invalid commit list.');
-  }
-
-  for (const commit of commits) {
-    const authorDate = commit?.commit?.author?.date;
-    if (typeof authorDate !== 'string' || Number.isNaN(Date.parse(authorDate))) {
-      throw new Error('GitHub returned a commit with an invalid author date.');
+const query = `
+  query AccountContributionCalendar($login: String!, $from: DateTime!, $to: DateTime!) {
+    user(login: $login) {
+      login
+      contributionsCollection(from: $from, to: $to) {
+        contributionCalendar {
+          weeks {
+            contributionDays {
+              date
+              contributionCount
+            }
+          }
+        }
+      }
     }
-    const date = authorDate.slice(0, 10);
-    if (!contributionCounts.has(date)) continue;
-    contributionCounts.set(date, contributionCounts.get(date) + 1);
   }
+`;
+const response = await fetch('https://api.github.com/graphql', {
+  method: 'POST',
+  headers: {
+    accept: 'application/vnd.github+json',
+    authorization: `Bearer ${token}`,
+    'content-type': 'application/json',
+    'user-agent': 'account-github-contribution-feed',
+  },
+  body: JSON.stringify({
+    query,
+    variables: { login: username, from, to: now.toISOString() },
+  }),
+  signal: AbortSignal.timeout(30_000),
+});
+if (!response.ok) {
+  throw new Error(`GitHub contribution calendar request failed with HTTP ${response.status}.`);
+}
 
-  if (commits.length < 100) break;
+const result = await response.json();
+if (Array.isArray(result.errors) && result.errors.length > 0) {
+  throw new Error(
+    `GitHub contribution calendar query failed: ${result.errors
+      .map((error) => error.message)
+      .join('; ')}`,
+  );
+}
+
+const user = result.data?.user;
+const contributionDays =
+  user?.contributionsCollection?.contributionCalendar?.weeks?.flatMap(
+    (week) => week.contributionDays,
+  );
+if (
+  typeof user?.login !== 'string' ||
+  user.login.toLowerCase() !== username.toLowerCase() ||
+  !Array.isArray(contributionDays)
+) {
+  throw new Error(`GitHub returned no contribution calendar for ${username}.`);
+}
+
+const receivedDates = new Set();
+for (const day of contributionDays) {
+  if (
+    typeof day?.date !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(day.date) ||
+    !Number.isInteger(day.contributionCount) ||
+    day.contributionCount < 0
+  ) {
+    throw new Error('GitHub returned an invalid contribution calendar day.');
+  }
+  if (contributionCounts.has(day.date)) {
+    contributionCounts.set(day.date, day.contributionCount);
+    receivedDates.add(day.date);
+  }
+}
+if (receivedDates.size !== dates.length) {
+  throw new Error('GitHub returned an incomplete seven-day contribution calendar.');
 }
 
 const days = dates.map((date) => ({ date, count: contributionCounts.get(date) }));
@@ -91,6 +130,10 @@ const outputPath = resolve(
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(
   outputPath,
-  `${JSON.stringify({ site, username, repository, branch, generatedAt: now.toISOString(), days }, null, 2)}\n`,
+  `${JSON.stringify(
+    { scope: 'account', site, username, repository, branch, generatedAt: now.toISOString(), days },
+    null,
+    2,
+  )}\n`,
 );
-console.log(`Wrote commit feed for ${repository}@${branch} to ${outputPath}.`);
+console.log(`Wrote account contribution feed for ${username} to ${outputPath}.`);

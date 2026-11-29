@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "predev": "npm run generate:language-metrics && node scripts/update-github-contribution-feed.mjs",
+    "predev": "npm run generate:language-metrics",
     "prebuild": "npm run generate:language-metrics",
     "dev": "vite",
     "build": "tsc -b && vite build",
