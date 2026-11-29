@@ -115,7 +115,7 @@ export default function ContributionWeekEmbed({
   }, []);
 
   useEffect(() => {
-    if (source !== 'eco') return;
+    if (source !== 'github') return;
     const controller = new AbortController();
     setGithubLoadError(null);
     setGithubLoading(true);
@@ -158,6 +158,7 @@ export default function ContributionWeekEmbed({
   }, [site, repository, branch, githubRefreshKey, refreshKey]);
 
   useEffect(() => {
+    if (source !== 'eco') return;
     const controller = new AbortController();
     setEcoData(null);
     setEcoLoadError(null);
