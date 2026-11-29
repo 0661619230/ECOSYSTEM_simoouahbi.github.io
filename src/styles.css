@@ -217,7 +217,7 @@ a { color: inherit; }
 .language-error { color: #ffcb86; text-align: center; }
 
 .eco-footer { position: fixed; z-index: 100; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 0.5rem; width: 100%; height: var(--footer-total-height); min-height: var(--footer-total-height); padding: 0 1rem env(safe-area-inset-bottom, 0px); border-top: 1px solid var(--border); background: var(--bg-raised); color: var(--muted); backdrop-filter: blur(8px); }
-.footer-license { overflow: hidden; font-size: 0.74rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.footer-license { width: 212px; height: 18px; grid-column: 1; grid-row: 1; align-self: start; justify-self: start; overflow: hidden; font-size: 0.74rem; line-height: 18px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 929px) { .footer-license { display: none; } }
 .footer-github-link { display: none; align-items: center; justify-content: center; width: 2.2rem; height: 2.2rem; border: 1px solid var(--border); border-radius: 0.6rem; color: var(--text); text-decoration: none; }
 .footer-meta { display: flex; align-items: center; justify-content: center; gap: 0.85rem; font-size: 0.72rem; white-space: nowrap; }

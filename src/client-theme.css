@@ -223,7 +223,7 @@
 .expandable-text-toggle { display: block; margin-top: 0.3rem; padding: 0; border: 0; background: transparent; font: inherit; font-size: 0.75rem; cursor: pointer; }
 .expandable-text-toggle:hover { color: var(--text); text-decoration: underline; }
 .eco-footer { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 0.5rem; padding: 0 1rem env(safe-area-inset-bottom, 0px); backdrop-filter: blur(8px); }
-.footer-license { text-align: center; }
+.footer-license { text-align: left; }
 .footer-meta { justify-content: center; }
 .music-player { gap: 0.3rem; }
 .now-playing { flex: 0 1 10rem; }
