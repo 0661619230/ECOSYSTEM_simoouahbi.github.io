@@ -22,7 +22,10 @@ def add_task(connection: sqlite3.Connection, title: str) -> int:
         "INSERT INTO tasks (title) VALUES (?)",
         (normalized,),
     )
-    return int(cursor.lastrowid)
+    task_id = cursor.lastrowid
+    if task_id is None:
+        raise RuntimeError("SQLite did not return an ID for the inserted task")
+    return task_id
 
 
 def complete_task(connection: sqlite3.Connection, task_id: int) -> None:
