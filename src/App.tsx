@@ -75,11 +75,12 @@ function EcoHeader({
           <a href="/">Home</a>
           <a href="/about.html">About</a>
           <a href="/timeline.html">Timeline</a>
+          <a href="https://0661619230.com/project-history">Project history</a>
         </nav>
       </div>
       <div className="header-side header-side-right">
         <a className="header-link github-link repositories-link" href={REPOSITORIES_URL} target="_blank" rel="noreferrer" aria-label="View all repositories on GitHub"><Github size={16} /><span className="repository-label">Git repo</span></a>
-        <a className="header-link github-link repositories-link" href="https://github.com/simoouahbiGHALINOA/HYPERSCALE-ecosystem" target="_blank" rel="noreferrer" aria-label="Open the ECO ecosystem repository" title="ECO repository"><span className="brand-mark" aria-hidden="true"><img className="brand-micro-icon" src="/icons/LOGOO-outline-avatar-micro-mint.png" alt="" /></span><span className="repository-label">ECO repo</span></a>
+        <a className="header-link github-link ecosystem-source-link" href="https://github.com/simoouahbiGHALINOA/HYPERSCALE-ecosystem" target="_blank" rel="noreferrer" aria-label="Open the ECO ecosystem repository"><ThemeModeIcon className="header-logo-icon" /><span className="ecosystem-label">ECO repo</span></a>
         <a className="icon-button toggle-button" href={PROTECTED_USERS_URL} aria-label="Sign in with GitHub" title="Sign in with GitHub"><UserPlus size={19} /></a>
         <button className="icon-button toggle-button right-toggle" type="button" onClick={onToggleRight} aria-label="Toggle right sidebar" aria-expanded={rightOpen} title="Toggle right sidebar (Ctrl+M)">
           {rightOpen ? <PanelRightClose size={19} /> : <PanelRightOpen size={19} />}
@@ -100,6 +101,7 @@ function EcoLeftSidebar({ open, onClose }: { open: boolean; onClose: () => void 
             <a href="/" className="sidebar-link"><House size={18} /><span>Home</span><ChevronRight size={15} /></a>
             <a href="/about.html" className="sidebar-link"><Info size={18} /><span>About</span></a>
             <a href="/timeline.html" className="sidebar-link"><Clock3 size={18} /><span>Work timeline</span></a>
+            <a href="https://0661619230.com/project-history" className="sidebar-link"><Clock3 size={18} /><span>Project history</span></a>
             <a href="/#languages" className="sidebar-link"><Code2 size={18} /><span>Languages &amp; starters</span></a>
             <a href={PUBLIC_PLAYLIST.length ? '/#listen' : '/#listen-section'} className="sidebar-link"><ListMusic size={18} /><span>Music library</span></a>
             <div className="sidebar-divider" />

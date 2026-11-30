@@ -406,6 +406,9 @@
 .brand-mark .brand-mode-icon { position: absolute; top: 50%; left: 50%; width: 2.9rem; height: 2.9rem; margin: -1.45rem 0 0 -1.45rem; }
 .header-side-right > .repositories-link { padding: 0.18rem 0.42rem; border: 1px solid var(--accent-border); border-radius: 0.65rem; background: var(--accent-soft); }
 .repositories-link .repository-label { padding: 0.08rem 0.3rem; border-radius: 0.35rem; background: var(--bg-raised); color: var(--text); }
+.header-side-right > .ecosystem-source-link { padding: 0.18rem 0.42rem; border: 1px solid var(--accent-border); border-radius: 0.65rem; background: var(--accent-soft); }
+.ecosystem-source-link .ecosystem-label { padding: 0.08rem 0.3rem; border-radius: 0.35rem; background: var(--bg-raised); color: var(--text); }
+.header-link .header-logo-icon { width: 16px; height: 16px; }
 .primary-button .brand-mode-icon, .secondary-button .brand-mode-icon { width: 1.05rem; height: 1.05rem; }
 .record-icon { position: relative; overflow: hidden; }
 .record-icon .record-logo { position: absolute; top: 50%; left: 50%; width: 4rem; height: 4rem; max-width: none; margin: -2rem 0 0 -2rem; object-fit: contain; animation: eco-spin 8s linear infinite; animation-play-state: paused; }
