@@ -425,8 +425,6 @@
 .brand .brand-mark { width: 16px; height: 16px; border: 0; }
 .brand .brand-mark .brand-micro-icon { width: 16px; height: 16px; }
 .brand-label { display: inline-flex; align-items: center; width: 55.625px; padding: 0.08rem 0.3rem; border: 0; border-radius: 0.35rem; background: var(--bg-raised); color: var(--text); font: inherit; letter-spacing: normal; line-height: inherit; }
-.header-side-right > .github-link[href*="HYPERSCALE-ecosystem"] { background: var(--accent-soft); }
-.header-side-right > .github-link[href*="HYPERSCALE-ecosystem"] .repo-badge { background: transparent; }
 @media (max-width: 928px) {
   .eco-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr; align-items: center; }
   .footer-license, .footer-github-link { display: none; }
