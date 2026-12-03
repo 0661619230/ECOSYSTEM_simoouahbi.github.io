@@ -549,3 +549,17 @@ a { color: inherit; }
 @media (max-width: 760px) {
   .playlist-popover { right: 0.5rem; left: 0.5rem; width: auto; }
 }
+
+.music-player { position: static; }
+.playlist-popover { position: absolute; z-index: 1; top: auto; right: auto; bottom: calc(100% + 0.5rem); left: 50%; width: min(440px, calc(100vw - 1rem)); height: calc(100dvh - var(--header-total-height) - var(--footer-total-height) - 1rem); max-height: none; transform: translateX(-50%); }
+.playlist-panel { min-height: 0; overflow: hidden; }
+.track-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .now-playing-text-playing strong, .now-playing-text-playing small { animation: now-playing-marquee 8s ease-in-out infinite alternate; }
+}
+
+@keyframes now-playing-marquee {
+  0%, 12.5% { translate: 0 0; }
+  87.5%, 100% { translate: min(0px, calc(100cqi - 100%)) 0; }
+}
