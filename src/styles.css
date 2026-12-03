@@ -532,3 +532,20 @@ a { color: inherit; }
     width: auto;
   }
 }
+
+.playlist-popover {
+  position: fixed;
+  top: calc(var(--header-total-height) + 0.5rem);
+  right: 1rem;
+  bottom: calc(var(--footer-total-height) + 0.5rem);
+  left: auto;
+  height: auto;
+  max-height: none;
+}
+
+.playlist-panel { min-height: 0; overflow: hidden; }
+.track-list { flex: 1 1 auto; min-height: 0; max-height: none; overflow-x: hidden; overflow-y: auto; }
+
+@media (max-width: 760px) {
+  .playlist-popover { right: 0.5rem; left: 0.5rem; width: auto; }
+}
