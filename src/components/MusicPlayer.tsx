@@ -1192,7 +1192,7 @@ function ConfiguredMusicPlayer() {
       )}
       <button type="button" className="now-playing" onClick={() => setIsOpen((open) => !open)} aria-expanded={isOpen} aria-label="Open music library">
         <span className="record-icon"><img className={`record-logo${isPlaying ? ' record-logo-playing' : ''}`} src={`/icons/LOGOO-outline-avatar-micro-${recordLogoColor}.png`} alt="" aria-hidden="true" /></span>
-        <span className="now-playing-text"><strong>{activeTrack?.title ?? 'Your music'}</strong><small>{activeTrack?.artist ?? (isReady ? 'Add your first track' : 'Loading library…')}</small></span>
+        <span className={`now-playing-text${isPlaying ? ' now-playing-text-playing' : ''}`}><strong>{activeTrack?.title ?? 'Your music'}</strong><small>{activeTrack?.artist ?? (isReady ? 'Add your first track' : 'Loading library…')}</small></span>
       </button>
       <div className="player-controls">
         <button type="button" className="player-icon" aria-label="Previous track" title="Previous track" disabled={tracks.length < 2} onClick={() => selectTrack((activeIndex - 1 + tracks.length) % tracks.length, Boolean(audio.current && !audio.current.paused))}><SkipBack size={16} /></button>

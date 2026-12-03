@@ -293,7 +293,6 @@
   .footer-github-link { display: inline-flex; grid-column: 1; grid-row: 1; }
   .music-player { grid-column: 2; grid-row: 1; justify-content: center; gap: 0.1rem; }
   .now-playing { flex: 0 1 4.5rem; gap: 0.35rem; }
-  .now-playing-text strong { max-width: 3rem; }
   .player-progress { display: none; }
   .player-icon { width: 1.55rem; height: 1.55rem; }
   .play-button { flex-basis: 1.7rem; width: 1.7rem; height: 1.7rem; }
@@ -302,8 +301,7 @@
 }
 
 @media (max-width: 380px) {
-  .now-playing { flex: 0 0 2rem; }
-  .now-playing-text { display: none; }
+  .now-playing { flex: 0 1 4.5rem; min-width: 3.75rem; }
   .volume-control input { width: 2rem; }
 }
 
