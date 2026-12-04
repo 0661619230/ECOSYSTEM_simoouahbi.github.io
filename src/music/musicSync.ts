@@ -40,8 +40,7 @@ export interface MusicSyncConnection {
 }
 
 export const MUSIC_SYNC_STORAGE_KEY = 'eco:music-sync-pairing';
-const relayUrl = (import.meta.env.VITE_MUSIC_SYNC_URL?.trim() ||
-  'https://simoouahbi-github-io.simoouahbi-483.workers.dev').replace(/\/+$/, '');
+const relayUrl = (import.meta.env.VITE_MUSIC_SYNC_URL?.trim() || '').replace(/\/+$/, '');
 
 export function isMusicSyncConfigured() {
   return Boolean(relayUrl);

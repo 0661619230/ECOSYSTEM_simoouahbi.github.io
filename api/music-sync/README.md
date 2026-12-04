@@ -1,9 +1,9 @@
 # Cloudflare music sync
 
 The GitHub Pages site remains static at `https://simoouahbi.github.io`. The
-shared relay runs separately as a Cloudflare Worker at:
-
-`https://simoouahbi-github-io.simoouahbi-483.workers.dev`
+shared relay runs separately as a Cloudflare Worker. Use the `workers.dev`
+URL printed by a successful deployment in the target Simoouahbi Cloudflare
+account; do not reuse a URL from a different Cloudflare account.
 
 The Worker serves the Vite assets and the `/v1/*` music API. A SQLite-backed
 Durable Object keeps each room's library metadata, playback state, and live
@@ -32,10 +32,11 @@ account ID is `412129c771d1d128b3aa01c471123005`.
 4. Visit the Worker URL followed by `/healthz`. It should return HTTP 200 and
    `{"status":"ok"}`.
 
-The main site defaults to this Worker URL. For each other GitHub Pages
-repository, add the same URL as the GitHub Actions repository variable
-`VITE_MUSIC_SYNC_URL`, then rebuild and redeploy that site. GitHub Pages itself
-cannot run the relay backend.
+After deployment, set the exact Worker URL as the GitHub Actions repository
+variable `VITE_MUSIC_SYNC_URL` in all three GitHub Pages repositories, then
+rebuild and redeploy each site. The app deliberately has no hard-coded Worker
+URL, so it cannot silently send music requests to a different Cloudflare
+account. GitHub Pages itself cannot run the relay backend.
 
 If Cloudflare Workers Builds defines an `ALLOWED_ORIGINS` override, set it to
 `https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io`.
