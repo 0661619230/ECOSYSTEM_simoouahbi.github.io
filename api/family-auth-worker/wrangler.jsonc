@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simoouahbi-family-auth",
+  "main": "./index.mjs",
+  "compatibility_date": "2026-12-04",
+  "account_id": "412129c771d1d128b3aa01c471123005",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "simoouahbi-family-auth",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "GITHUB_CLIENT_ID": "",
+    "GITHUB_CALLBACK_URL": ""
+  }
+}

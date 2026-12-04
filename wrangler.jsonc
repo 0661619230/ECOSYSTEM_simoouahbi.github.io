@@ -1,8 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "simoouahbighalinoa-github-io",
+  "name": "simoouahbi-github-io",
   "main": "api/music-sync/cloudflare-worker.mjs",
   "compatibility_date": "2026-11-26",
+  "account_id": "412129c771d1d128b3aa01c471123005",
   "observability": {
     "enabled": true
   },
@@ -33,6 +34,6 @@
     }
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "simoouahbi-github-io"
+    "ALLOWED_ORIGINS": "https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io"
   }
 }

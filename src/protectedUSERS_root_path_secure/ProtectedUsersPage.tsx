@@ -15,7 +15,10 @@ type ProtectedUser = {
 
 type PageState = 'loading' | 'signed-out' | 'signed-in' | 'error';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, '') ?? '';
+const API_BASE_URL = (
+  import.meta.env.VITE_FAMILY_AUTH_API_URL?.trim()
+  || import.meta.env.VITE_API_BASE_URL?.trim()
+)?.replace(/\/+$/, '') ?? '';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -56,10 +59,11 @@ export default function ProtectedUsersPage() {
   const [errorMessage, setErrorMessage] = useState('');
   const [isSigningOut, setIsSigningOut] = useState(false);
   const authNotice = new URLSearchParams(window.location.search).get('auth');
+  const returnTo = `${window.location.origin}${window.location.pathname}`;
 
   useEffect(() => {
     if (!API_BASE_URL) {
-      setErrorMessage('The API URL is not configured. Set VITE_API_BASE_URL for this frontend.');
+      setErrorMessage('The family auth API URL is not configured. Set VITE_FAMILY_AUTH_API_URL for this frontend.');
       setPageState('error');
       return;
     }
@@ -111,7 +115,9 @@ export default function ProtectedUsersPage() {
     }
   }
 
-  const loginUrl = API_BASE_URL ? `${API_BASE_URL}/auth/github` : '';
+  const loginUrl = API_BASE_URL
+    ? `${API_BASE_URL}/auth/github?return_to=${encodeURIComponent(returnTo)}`
+    : '';
 
   return (
     <main className="protected-users-page">
@@ -123,11 +129,15 @@ export default function ProtectedUsersPage() {
           <span className="protected-users-icon"><ShieldCheck size={23} /></span>
           <p className="eyebrow">PRIVATE ACCOUNT AREA</p>
           <h1 id="protected-users-title">Protected Users</h1>
-          <p>Sign in with GitHub to create or open your account profile stored by the ECO API.</p>
+          <p>Sign in with the Simoouahbi GitHub account. Noa and Adam can sign in on their own family sites.</p>
         </div>
 
         {authNotice && pageState !== 'signed-in' && (
-          <p className="protected-users-alert" role="alert">GitHub sign-in did not complete. Please try again.</p>
+          <p className="protected-users-alert" role="alert">
+            {authNotice === 'access_denied' || authNotice === 'not_authorized'
+              ? 'Only the Simoouahbi GitHub account can sign in on this site.'
+              : 'GitHub sign-in did not complete. Please try again.'}
+          </p>
         )}
         {errorMessage && <p className="protected-users-alert" role="alert">{errorMessage}</p>}
         {pageState === 'loading' && <p className="protected-users-status" role="status">Checking your sign-in…</p>}
@@ -152,7 +162,7 @@ export default function ProtectedUsersPage() {
               <div><dt>Account created</dt><dd>{new Date(user.createdAt).toLocaleDateString()}</dd></div>
               <div><dt>Last sign-in</dt><dd>{new Date(user.lastLoginAt).toLocaleString()}</dd></div>
             </dl>
-            <p className="protected-users-storage-note">Your GitHub access token is not stored. Your profile is in MongoDB collection <code>protected_users</code>.</p>
+            <p className="protected-users-storage-note">Your GitHub access token is not stored. Your family profile is stored in Cloudflare D1.</p>
             <button className="secondary-button" type="button" onClick={handleSignOut} disabled={isSigningOut}>
               <LogOut size={16} /> {isSigningOut ? 'Signing out…' : 'Sign out'}
             </button>

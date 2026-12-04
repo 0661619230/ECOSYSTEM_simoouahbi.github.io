@@ -3,7 +3,7 @@
 The GitHub Pages site remains static at `https://simoouahbi.github.io`. The
 shared relay runs separately as a Cloudflare Worker at:
 
-`https://simoouahbighalinoa-github-io.simoouahbi-483.workers.dev`
+`https://simoouahbi-github-io.simoouahbi-483.workers.dev`
 
 The Worker serves the Vite assets and the `/v1/*` music API. A SQLite-backed
 Durable Object keeps each room's library metadata, playback state, and live
@@ -12,7 +12,16 @@ are in `wrangler.jsonc` and `cloudflare-worker.mjs`.
 
 ## One-time Cloudflare setup
 
-1. In Cloudflare, create an R2 bucket named `simoouahbi-music-sync`.
+Before creating resources or deploying, run `wrangler whoami` and confirm the
+account ID is `412129c771d1d128b3aa01c471123005`.
+
+1. In Cloudflare account `412129c771d1d128b3aa01c471123005`, create an R2 bucket
+   named `simoouahbi-music-sync`. From the repository root, the Wrangler command
+   is:
+
+   ```powershell
+   wrangler r2 bucket create simoouahbi-music-sync --config .\wrangler.jsonc
+   ```
 2. In Workers & Pages, keep the project root at the repository root, set the
    build command to `npm run build`, and the deploy command to
    `npx wrangler deploy`.
@@ -27,6 +36,11 @@ The main site defaults to this Worker URL. For each other GitHub Pages
 repository, add the same URL as the GitHub Actions repository variable
 `VITE_MUSIC_SYNC_URL`, then rebuild and redeploy that site. GitHub Pages itself
 cannot run the relay backend.
+
+If Cloudflare Workers Builds defines an `ALLOWED_ORIGINS` override, set it to
+`https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io`.
+Do not set it to the Worker name; the Worker rejects requests whose `Origin`
+is not in this list.
 
 ## Free-plan limits
 
