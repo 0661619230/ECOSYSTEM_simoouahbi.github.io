@@ -33,6 +33,6 @@
     }
   ],
   "vars": {
-    "ALLOWED_ORIGINS": "https://adaligo.github.io,https://adamghaliouahbi.github.io,https://khadijachahmoud.github.io,https://khadijadaughter.github.io,https://khadijason.github.io,https://marociasong.github.io,https://noaouahbi.github.io,https://simoouahbi.github.io"
+    "ALLOWED_ORIGINS": "simoouahbi-github-io"
   }
 }
