@@ -116,7 +116,7 @@ test('all registered repository owners can sign in to every registered site', ()
     'https://adaligo.github.io/protectedUSERS_root_path_secure/',
     'https://brandysocialsae.github.io/protectedUSERS_root_path_secure/',
     'https://marociasong.github.io/protectedUSERS_root_path_secure/',
-    'https://0661619230.github.io/protectedUSERS_root_path_secure/',
+    'https://simoouahbighalinoa.github.io/0661619230.github.io/protectedUSERS_root_path_secure/',
     'https://simoouahbighalinoa.github.io/protectedUSERS_root_path_secure/',
   ];
   for (const page of sitePages) {
@@ -251,6 +251,16 @@ test('OAuth can safely return to a registered site homepage', async () => {
   assert.equal(insert.values[1], 'https://khadijadaughter.github.io/');
 });
 
+test('OAuth can safely return to the registered project Pages URL', async () => {
+  const env = makeEnv();
+  await handleRequest(new Request(
+    `https://auth.example.workers.dev/auth/github?return_to=${encodeURIComponent('https://simoouahbighalinoa.github.io/0661619230.github.io/')}`,
+  ), env);
+  const insert = env.AUTH_DB.statements.find(({ query }) => query.includes('INSERT INTO oauth_states'));
+
+  assert.equal(insert.values[1], 'https://simoouahbighalinoa.github.io/0661619230.github.io/');
+});
+
 test('CORS allows all registered site clients and rejects unrelated origins', async () => {
   const env = makeEnv();
   for (const origin of [
@@ -263,7 +273,6 @@ test('CORS allows all registered site clients and rejects unrelated origins', as
     'https://adaligo.github.io',
     'https://brandysocialsae.github.io',
     'https://marociasong.github.io',
-    'https://0661619230.github.io',
     'https://simoouahbighalinoa.github.io',
   ]) {
     const response = await handleRequest(new Request('https://auth.example.workers.dev/api/auth/me', {
@@ -280,11 +289,16 @@ test('CORS allows all registered site clients and rejects unrelated origins', as
   }), env);
   assert.equal(rejected.status, 403);
   assert.equal(rejected.headers.get('Access-Control-Allow-Origin'), null);
+  const unownedHost = await handleRequest(new Request('https://auth.example.workers.dev/api/auth/me', {
+    method: 'OPTIONS',
+    headers: { Origin: 'https://0661619230.github.io' },
+  }), env);
+  assert.equal(unownedHost.status, 403);
+  assert.equal(unownedHost.headers.get('Access-Control-Allow-Origin'), null);
 });
 
 test('every Pages origin resolves to its own GitHub repository owner', async () => {
   const siteOwners = [
-    ['https://0661619230.github.io', 'simoouahbiGHALINOA'],
     ['https://adaligo.github.io', 'ADALIGO'],
     ['https://adamghaliouahbi.github.io', 'ADAMGHALIOUAHBI'],
     ['https://brandysocialsae.github.io', 'brandysocialsae'],

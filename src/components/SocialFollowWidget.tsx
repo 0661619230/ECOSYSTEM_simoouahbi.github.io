@@ -111,7 +111,7 @@ export default function SocialFollowWidget() {
     }
   };
 
-  const loginUrl = `${API_BASE}/auth/github?return_to=${encodeURIComponent(`${window.location.origin}/`)}`;
+  const loginUrl = `${API_BASE}/auth/github?return_to=${encodeURIComponent(`${window.location.origin}${window.location.pathname}`)}`;
   const isOwner = Boolean(
     overview?.viewer?.username
     && overview.target.login.toLowerCase() === overview.viewer.username.toLowerCase(),

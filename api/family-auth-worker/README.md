@@ -6,7 +6,7 @@ Each site origin is mapped to its repository owner's GitHub account. The same re
 
 | Site | Owner |
 | --- | --- |
-| `0661619230.github.io` | `simoouahbiGHALINOA` |
+| `https://simoouahbighalinoa.github.io/0661619230.github.io/` | `simoouahbiGHALINOA` |
 | `ADALIGO.github.io` | `ADALIGO` |
 | `adamghaliouahbi.github.io` | `ADAMGHALIOUAHBI` |
 | `brandysocialsae.github.io` | `brandysocialsae` |
@@ -88,7 +88,7 @@ The shared OAuth app is registered under **Simoouahbi**. Its public Client ID an
 
 ## 5. Point the Pages builds to the shared Worker
 
-The protected-users frontends default to the shared Worker URL, so `VITE_FAMILY_AUTH_API_URL` is optional. If an override is needed, set it to the Worker URL without a trailing slash. The existing `VITE_API_BASE_URL` remains unchanged for the other site APIs.
+The protected-users frontends default to the shared Worker URL, so `VITE_FAMILY_AUTH_API_URL` is optional. If an override is needed, set it to the Worker URL without a trailing slash. The existing `VITE_API_BASE_URL` remains unchanged for the other site APIs. The `0661619230.github.io` project site is hosted under the `simoouahbighalinoa.github.io` origin and returns to that project path after sign-in.
 
 ## 6. Apply and verify
 

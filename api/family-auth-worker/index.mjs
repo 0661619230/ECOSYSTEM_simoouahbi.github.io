@@ -4,8 +4,8 @@ const STATE_MAX_AGE_SECONDS = 10 * 60;
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const PROTECTED_USERS_PATH = '/protectedUSERS_root_path_secure/';
 const PARENT_ORIGIN = 'https://simoouahbi.github.io';
+const PROJECT_SITE_RETURN_URL = 'https://simoouahbighalinoa.github.io/0661619230.github.io/';
 const SITE_OWNER_BY_ORIGIN = new Map([
-  ['https://0661619230.github.io', 'simoouahbiGHALINOA'],
   ['https://adaligo.github.io', 'ADALIGO'],
   ['https://adamghaliouahbi.github.io', 'ADAMGHALIOUAHBI'],
   ['https://brandysocialsae.github.io', 'brandysocialsae'],
@@ -138,7 +138,7 @@ function safeReturnUrl(value) {
     const url = new URL(value, PARENT_ORIGIN);
     if (
       !ALLOWED_GITHUB_LOGINS_BY_ORIGIN.has(url.origin)
-      || !SAFE_RETURN_PATHS.has(url.pathname)
+      || (!SAFE_RETURN_PATHS.has(url.pathname) && url.toString() !== PROJECT_SITE_RETURN_URL)
       || url.search
       || url.hash
       || url.username
