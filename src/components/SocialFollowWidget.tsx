@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import './SocialFollowWidget.css';
 
-const API_BASE = 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev';
+export const FAMILY_AUTH_API_BASE_URL = (
+  import.meta.env.VITE_FAMILY_AUTH_API_URL?.trim()
+  || 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev'
+).replace(/\/+$/, '');
+
+const API_BASE = FAMILY_AUTH_API_BASE_URL;
 const REQUEST_REFRESH_INTERVAL_MS = 30_000;
 const NETWORK_SITES = [
   { login: 'ADALIGO', label: 'ADALIGO', url: 'https://adaligo.github.io/' },

@@ -26,7 +26,7 @@ The social API is:
 - `DELETE /api/social/follow` cancels the caller's pending request or removes an accepted follow.
 
 The frontend must send `credentials: 'include'`. Requests only create a one-way follow when accepted; the owner can follow back separately.
-The owner-only in-page inbox refreshes while visible every 30 seconds; this is not a browser push notification.
+The owner-only inbox is available in both the site's follow widget and the protected account area. It refreshes while visible every 30 seconds; this is not a browser push notification. Both frontends use this Worker so the same owner session can review requests across registered site subdomains.
 
 ## 1. Sign in to the correct Cloudflare account
 
