@@ -2,6 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import './SocialFollowWidget.css';
 
 const API_BASE = 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev';
+const NETWORK_SITES = [
+  { login: 'ADALIGO', label: 'ADALIGO', url: 'https://adaligo.github.io/' },
+  { login: 'ADAMGHALIOUAHBI', label: 'Adam Ghaliouahbi', url: 'https://adamghaliouahbi.github.io/' },
+  { login: 'brandysocialsae', label: 'Brandy Socials', url: 'https://brandysocialsae.github.io/' },
+  { login: 'KhadijaChahmoud', label: 'Khadija Chahmoud', url: 'https://khadijachahmoud.github.io/' },
+  { login: 'KhadijaDaughter', label: 'Khadija Daughter', url: 'https://khadijadaughter.github.io/' },
+  { login: 'khadijaSon', label: 'Khadija Son', url: 'https://khadijason.github.io/' },
+  { login: 'Marociasong', label: 'Marocia Song', url: 'https://marociasong.github.io/' },
+  { login: 'NoaOuahbi', label: 'Noa Ouahbi', url: 'https://noaouahbi.github.io/' },
+  { login: 'simoouahbi', label: 'Simoouahbi', url: 'https://simoouahbi.github.io/' },
+  { login: 'simoouahbiGHALINOA', label: 'Simoouahbi GHALINOA', url: 'https://simoouahbighalinoa.github.io/' },
+];
 
 type Person = {
   username: string;
@@ -116,13 +128,24 @@ export default function SocialFollowWidget() {
     overview?.viewer?.username
     && overview.target.login.toLowerCase() === overview.viewer.username.toLowerCase(),
   );
+  const sitesToBrowse = NETWORK_SITES.filter((site) =>
+    site.login.toLowerCase() !== overview?.target.login.toLowerCase()
+    && site.login.toLowerCase() !== overview?.viewer?.username.toLowerCase(),
+  );
 
   return (
     <section className="social-follow-widget" aria-labelledby="social-follow-title">
       <div className="social-follow-heading">
         <div>
-          <h3 id="social-follow-title">Follow this site</h3>
-          <p>Follow {overview?.target.displayName || overview?.target.login || 'this site'} in the shared repository network.</p>
+          <h3 id="social-follow-title">{isOwner ? 'Your follow network' : 'Follow this site'}</h3>
+          <p>{overview
+            ? isOwner
+              ? `You own this site as @${overview.target.login}. Choose another site below to follow its owner.`
+              : `This site belongs to @${overview.target.login}; follow requests go to this account.`
+            : 'Follow the owner of the site you are visiting in the shared repository network.'}</p>
+          {overview?.viewer && (
+            <p className="social-follow-identity">Signed in as @{overview.viewer.username}</p>
+          )}
         </div>
         {overview && (
           <div className="social-follow-counts" aria-label="Follow counts">
@@ -136,18 +159,18 @@ export default function SocialFollowWidget() {
         {loading && !overview ? (
           <p role="status">Loading follow information…</p>
         ) : overview?.relation === 'self' ? (
-          <span className="social-follow-self">This is your site.</span>
+          <span className="social-follow-self">You cannot follow your own account.</span>
         ) : overview?.relation === 'following' ? (
-          <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/follow', { method: 'DELETE' }, 'You no longer follow this site.')}>
-            {busy ? 'Updating…' : 'Following · Unfollow'}
+          <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/follow', { method: 'DELETE' }, `You no longer follow @${overview.target.login}.`)}>
+            {busy ? 'Updating…' : `Following @${overview.target.login} · Unfollow`}
           </button>
         ) : overview?.relation === 'pending' ? (
-          <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/follow', { method: 'DELETE' }, 'Your follow request was canceled.')}>
-            {busy ? 'Updating…' : 'Request pending · Cancel'}
+          <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/follow', { method: 'DELETE' }, `Your request to @${overview.target.login} was canceled.`)}>
+            {busy ? 'Updating…' : `Request to @${overview.target.login} pending · Cancel`}
           </button>
         ) : overview?.viewer ? (
-          <button className="primary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/requests', { method: 'POST' }, 'Follow request sent.')}>
-            {busy ? 'Sending…' : 'Follow'}
+          <button className="primary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/requests', { method: 'POST' }, `Follow request sent to @${overview.target.login}.`)}>
+            {busy ? 'Sending…' : `Follow @${overview.target.login}`}
           </button>
         ) : (
           <a className="primary-button" href={loginUrl}>Sign in with GitHub to follow</a>
@@ -192,6 +215,26 @@ export default function SocialFollowWidget() {
             </section>
           )}
         </div>
+      )}
+      {overview && (
+        <details className="social-follow-discover">
+          <summary>Browse other sites to follow</summary>
+          <p>Open a site and send a request there; its owner can accept or decline.</p>
+          {sitesToBrowse.length === 0 ? (
+            <p className="social-follow-empty">No other registered sites are available.</p>
+          ) : (
+            <ul>
+              {sitesToBrowse.map((site) => (
+                <li key={site.login}>
+                  <a href={site.url}>
+                    <span>{site.label}</span>
+                    <small>@{site.login}</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </details>
       )}
     </section>
   );

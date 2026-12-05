@@ -13,6 +13,7 @@
 .social-follow-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.8rem; }
 .social-follow-heading h3 { margin: 0; font-size: 1rem; }
 .social-follow-heading p { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.82rem; }
+.social-follow-heading .social-follow-identity { font-size: 0.75rem; }
 .social-follow-counts { display: flex; flex-wrap: wrap; gap: 0.8rem; color: var(--muted); font-size: 0.78rem; }
 .social-follow-counts strong { color: var(--text); }
 .social-follow-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 0.8rem; }
@@ -37,6 +38,13 @@
 .social-follow-error { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 0.7rem; color: #ff9a9a; font-size: 0.82rem; }
 .social-follow-error .secondary-button { min-height: 2.2rem; padding: 0.4rem 0.65rem; font-size: 0.75rem; }
 .social-follow-notice { margin: 0.65rem 0 0; color: var(--muted); font-size: 0.8rem; }
+.social-follow-discover { margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px solid var(--border); }
+.social-follow-discover summary { cursor: pointer; font-size: 0.83rem; font-weight: 650; }
+.social-follow-discover > p { margin: 0.5rem 0; color: var(--muted); font-size: 0.78rem; }
+.social-follow-discover ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.45rem; margin: 0.55rem 0 0; padding: 0; list-style: none; }
+.social-follow-discover li a { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.55rem 0.65rem; border: 1px solid var(--border); border-radius: 0.55rem; color: var(--text); font-size: 0.78rem; text-decoration: none; }
+.social-follow-discover li a:hover { border-color: var(--accent); }
+.social-follow-discover li small { color: var(--muted); font-size: 0.7rem; }
 @media (max-width: 540px) {
   .social-follow-widget { padding: 0.8rem; }
   .social-follow-details { grid-template-columns: minmax(0, 1fr); }
