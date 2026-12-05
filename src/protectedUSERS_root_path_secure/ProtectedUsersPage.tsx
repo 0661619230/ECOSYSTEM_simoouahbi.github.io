@@ -17,8 +17,8 @@ type PageState = 'loading' | 'signed-out' | 'signed-in' | 'error';
 
 const API_BASE_URL = (
   import.meta.env.VITE_FAMILY_AUTH_API_URL?.trim()
-  || import.meta.env.VITE_API_BASE_URL?.trim()
-)?.replace(/\/+$/, '') ?? '';
+  || 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev'
+).replace(/\/+$/, '');
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;

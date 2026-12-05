@@ -12,7 +12,7 @@
     {
       "binding": "AUTH_DB",
       "database_name": "simoouahbi-family-auth",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      "database_id": "885fc5c8-bc11-41ff-8353-bd83d3755fe5",
       "migrations_dir": "migrations"
     }
   ],

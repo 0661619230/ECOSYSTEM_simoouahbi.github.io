@@ -231,35 +231,19 @@ export function connectMusicSync(
   };
 
   const syncLibrary = async (tracks: MusicSyncLocalTrack[]) => {
-    const manifest = tracks.map((track) => ({
+    const manifest = tracks.filter((track) => !track.file).map((track) => ({
       id: track.id,
       title: track.title,
       artist: track.artist,
-      kind: track.file ? 'file' : 'url',
-      ...(track.file
-        ? { fileFingerprint: `${track.file.size}:${track.file.type}:${track.title}:${track.file instanceof File ? track.file.lastModified : 0}` }
-        : { audioUrl: track.audioUrl }),
+      kind: 'url',
+      audioUrl: track.audioUrl,
     }));
-    const response = await request(
+    await request(
       pairedPath('/v1/library'),
       'PUT',
       JSON.stringify({ tracks: manifest }),
       'application/json',
     );
-    if (typeof response !== 'object' || response === null || !('missingFiles' in response) ||
-      !Array.isArray(response.missingFiles)) {
-      throw new Error('The music sync service returned an invalid upload list.');
-    }
-    const missingIds = new Set(response.missingFiles.filter((id): id is string => typeof id === 'string'));
-    for (const track of tracks) {
-      if (!track.file || !missingIds.has(track.id)) continue;
-      await request(
-        pairedPath(`/v1/library/${encodeURIComponent(track.id)}/file`),
-        'PUT',
-        track.file,
-        track.file.type || 'audio/mpeg',
-      );
-    }
     return readLibrary();
   };
 

@@ -3,10 +3,10 @@ const DEVICE_ID_PATTERN = /^[a-f0-9]{24}$/i;
 const CLIENT_ID_PATTERN = /^[a-f0-9]{32}$/i;
 const TRACK_ID_PATTERN = /^[a-zA-Z0-9_-]{1,128}$/;
 const MAX_JSON_BYTES = 64 * 1024;
-const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 const LEASE_MS = 10_000;
 const DEFAULT_STATE = { volumePercent: 100, muted: false, playing: false };
 const encoder = new TextEncoder();
+const FILE_SHARING_DISABLED = 'Imported audio sharing is disabled; only audio URLs sync.';
 
 function jsonResponse(status, value) {
   return new Response(JSON.stringify(value), {
@@ -90,42 +90,6 @@ function getRoomIdFromRequest(request) {
     return request.clone().json().then((body) => body?.roomId);
   }
   return Promise.resolve(url.searchParams.get('roomId'));
-}
-
-function parseByteRange(value, size) {
-  if (!value) return null;
-  const match = /^bytes=(\d*)-(\d*)$/.exec(value);
-  if (!match) return { invalid: true };
-  let start;
-  let end;
-  if (!match[1]) {
-    const suffixLength = Number(match[2]);
-    if (!suffixLength || !size) return { invalid: true };
-    start = Math.max(0, size - suffixLength);
-    end = size - 1;
-  } else {
-    start = Number(match[1]);
-    end = match[2] ? Number(match[2]) : size - 1;
-  }
-  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) ||
-      start < 0 || start >= size || end < start) return { invalid: true };
-  end = Math.min(end, size - 1);
-  return { start, end, length: end - start + 1 };
-}
-
-function fixedLengthStream(length) {
-  if (typeof FixedLengthStream === 'function') return new FixedLengthStream(length);
-  let total = 0;
-  return new TransformStream({
-    transform(chunk, controller) {
-      total += chunk.byteLength;
-      if (total > length) throw new RangeError('The audio upload does not match its declared size.');
-      controller.enqueue(chunk);
-    },
-    flush() {
-      if (total !== length) throw new RangeError('The audio upload does not match its declared size.');
-    },
-  });
 }
 
 export default {
@@ -224,11 +188,11 @@ export class MusicRoom {
 
     const audioMatch = pathname.match(/^\/v1\/library\/audio\/([a-zA-Z0-9_-]{1,128})$/);
     if (audioMatch && request.method === 'GET') {
-      return this.readAudio(request, pairing, audioMatch[1]);
+      return jsonResponse(410, { error: FILE_SHARING_DISABLED });
     }
     const fileMatch = pathname.match(/^\/v1\/library\/([a-zA-Z0-9_-]{1,128})\/file$/);
     if (fileMatch && request.method === 'PUT') {
-      return this.saveAudioFile(request, pairing, fileMatch[1]);
+      return jsonResponse(410, { error: FILE_SHARING_DISABLED });
     }
     const trackMatch = pathname.match(/^\/v1\/library\/([a-zA-Z0-9_-]{1,128})$/);
     if (trackMatch && request.method === 'DELETE') {
@@ -378,6 +342,7 @@ export class MusicRoom {
 
   async readLibrary(pairing) {
     const tracks = (await this.getTracks())
+      .filter((track) => track.kind === 'url')
       .sort((left, right) => left.title.localeCompare(right.title))
       .map((track) => ({
         id: track.id,
@@ -398,113 +363,29 @@ export class MusicRoom {
       return jsonResponse(400, { error: 'The shared library must contain up to 500 valid tracks.' });
     }
     const tracks = await this.getTracks();
-    const missingFiles = [];
     for (const incoming of body.tracks) {
+      if (incoming.kind !== 'url') continue;
       const index = tracks.findIndex((track) => track.id === incoming.id);
-      const existing = index === -1 ? null : tracks[index];
-      const fingerprintChanged = existing?.fileFingerprint !== incoming.fileFingerprint;
-      if (incoming.kind === 'file') {
-        const stored = fingerprintChanged ? null : await this.env.MUSIC_FILES.head(`${pairing.roomId}/${incoming.id}`);
-        if (!stored) missingFiles.push(incoming.id);
-      }
-      if (existing?.kind === 'file' &&
-          (incoming.kind !== 'file' || fingerprintChanged)) {
-        await this.env.MUSIC_FILES.delete(`${pairing.roomId}/${incoming.id}`);
-      }
       const next = {
         id: incoming.id,
         title: incoming.title,
         artist: incoming.artist,
-        kind: incoming.kind,
-        ...(incoming.kind === 'url' ? { audioUrl: incoming.audioUrl } : {
-          fileFingerprint: incoming.fileFingerprint ?? '',
-          ...(fingerprintChanged ? {} : { contentType: existing?.contentType }),
-        }),
+        kind: 'url',
+        audioUrl: incoming.audioUrl,
       };
       if (index === -1) tracks.push(next);
       else tracks[index] = next;
     }
     await this.ctx.storage.put('tracks', tracks);
     this.broadcast('library', {});
-    return jsonResponse(200, { missingFiles });
-  }
-
-  async saveAudioFile(request, pairing, trackId) {
-    const tracks = await this.getTracks();
-    const track = tracks.find((entry) => entry.id === trackId);
-    if (!track) return jsonResponse(404, { error: 'The shared track was not found.' });
-    if (track.kind !== 'file') return jsonResponse(400, { error: 'Only audio file tracks can be uploaded.' });
-    if (!request.body) return jsonResponse(400, { error: 'The audio upload is empty.' });
-    const contentLength = Number(request.headers.get('Content-Length') ?? 0);
-    const declaredSize = Number(track.fileFingerprint?.split(':', 1)[0]);
-    if (!Number.isSafeInteger(declaredSize) || declaredSize < 1) {
-      return jsonResponse(400, { error: 'The shared track is missing a valid audio file size.' });
-    }
-    if (declaredSize > MAX_AUDIO_BYTES || contentLength > MAX_AUDIO_BYTES) {
-      return jsonResponse(413, { error: 'Audio uploads cannot exceed 100 MB.' });
-    }
-    if (contentLength && contentLength !== declaredSize) {
-      return jsonResponse(400, { error: 'The audio upload size does not match the shared track.' });
-    }
-    const contentType = request.headers.get('Content-Type') || 'audio/mpeg';
-    if (!contentType.startsWith('audio/') && contentType !== 'application/octet-stream') {
-      return jsonResponse(400, { error: 'The uploaded file must have an audio content type.' });
-    }
-    const body = fixedLengthStream(declaredSize);
-    await Promise.all([
-      this.env.MUSIC_FILES.put(`${pairing.roomId}/${trackId}`, body.readable, {
-        httpMetadata: { contentType },
-      }),
-      request.body.pipeTo(body.writable),
-    ]);
-    track.contentType = contentType;
-    await this.ctx.storage.put('tracks', tracks);
-    this.broadcast('library', {});
-    return new Response(null, { status: 204 });
-  }
-
-  async readAudio(request, pairing, trackId) {
-    const tracks = await this.getTracks();
-    const track = tracks.find((entry) => entry.id === trackId && entry.kind === 'file');
-    if (!track) return jsonResponse(404, { error: 'The shared track was not found.' });
-    const key = `${pairing.roomId}/${trackId}`;
-    const metadata = await this.env.MUSIC_FILES.head(key);
-    if (!metadata) return jsonResponse(404, { error: 'The shared audio file was not found.' });
-
-    const range = parseByteRange(request.headers.get('Range'), metadata.size);
-    if (range?.invalid) {
-      return new Response(null, {
-        status: 416,
-        headers: { 'Content-Range': `bytes */${metadata.size}` },
-      });
-    }
-    const options = range ? { range: { offset: range.start, length: range.length } } : undefined;
-    const object = await this.env.MUSIC_FILES.get(key, options);
-    if (!object) return jsonResponse(404, { error: 'The shared audio file was not found.' });
-    const headers = new Headers({
-      'Accept-Ranges': 'bytes',
-      'Cache-Control': 'private, no-store',
-      'Content-Type': object.httpMetadata?.contentType ?? track.contentType ?? 'application/octet-stream',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    if (object.etag) headers.set('ETag', object.httpEtag ?? `"${object.etag}"`);
-    if (range) {
-      headers.set('Content-Length', String(range.length));
-      headers.set('Content-Range', `bytes ${range.start}-${range.end}/${metadata.size}`);
-      return new Response(object.body, { status: 206, headers });
-    }
-    headers.set('Content-Length', String(metadata.size));
-    return new Response(object.body, { status: 200, headers });
+    return jsonResponse(200, { missingFiles: [] });
   }
 
   async deleteTrack(pairing, trackId) {
     const tracks = await this.getTracks();
     const index = tracks.findIndex((track) => track.id === trackId);
     if (index === -1) return jsonResponse(404, { error: 'The shared track was not found.' });
-    const [track] = tracks.splice(index, 1);
-    if (track.kind === 'file') {
-      await this.env.MUSIC_FILES.delete(`${pairing.roomId}/${trackId}`);
-    }
+    tracks.splice(index, 1);
     await this.ctx.storage.put('tracks', tracks);
     this.broadcast('library', {});
     return new Response(null, { status: 204 });

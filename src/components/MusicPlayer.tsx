@@ -220,7 +220,7 @@ function ConfiguredMusicPlayer() {
   const [syncCodeInput, setSyncCodeInput] = useState('');
   const [additionalDeviceCode, setAdditionalDeviceCode] = useState('');
   const [syncConnectionStatus, setSyncConnectionStatus] = useState<'unconfigured' | 'connecting' | 'connected' | 'disconnected'>('unconfigured');
-  const [syncUploadStatus, setSyncUploadStatus] = useState<'idle' | 'uploading' | 'ready' | 'error'>('idle');
+  const [syncUploadStatus, setSyncUploadStatus] = useState<'idle' | 'local-only'>('idle');
   const [syncStateReady, setSyncStateReady] = useState(false);
   const [syncClientId] = useState(createMusicSyncClientId);
   const syncConnection = useRef<MusicSyncConnection | null>(null);
@@ -711,15 +711,13 @@ function ConfiguredMusicPlayer() {
       })),
     ];
     const hasImportedFiles = deviceTracks.length > 0;
-    setSyncUploadStatus(hasImportedFiles ? 'uploading' : 'idle');
+    setSyncUploadStatus(hasImportedFiles ? 'local-only' : 'idle');
     let active = true;
     void connection.syncLibrary(localTracks).then((syncedTracks) => {
       if (!active) return;
       setSharedTracks(syncedTracks);
-      setSyncUploadStatus(hasImportedFiles ? 'ready' : 'idle');
     }).catch((error: unknown) => {
       if (!active) return;
-      setSyncUploadStatus(hasImportedFiles ? 'error' : 'idle');
       setMessage(error instanceof Error ? `The library could not be shared: ${error.message}` : 'The library could not be shared.');
     });
     return () => { active = false; };
@@ -1112,8 +1110,7 @@ function ConfiguredMusicPlayer() {
           <p className="privacy-note">Tracks stay local until paired.</p>
           <div className="music-sync-settings">
             <h3>Sync music across clients</h3>
-            {syncUploadStatus === 'uploading' && <p className="privacy-note" role="status">Uploading imported audio to the shared room. Keep this site open.</p>}
-            {syncUploadStatus === 'ready' && <p className="privacy-note" role="status">Imported audio is uploaded and ready to play on other connected sites.</p>}
+            {syncUploadStatus === 'local-only' && <p className="privacy-note" role="status">Imported audio stays on this device. Only audio URLs sync between paired sites.</p>}
             <p>{!isMusicSyncConfigured()
               ? 'The shared relay must be deployed and configured before sync can connect.'
               : syncPairing
@@ -1176,7 +1173,7 @@ function ConfiguredMusicPlayer() {
           <div className="add-music-panel">
             <button type="button" className="secondary-button" onClick={() => void openAudioPicker()}><Upload size={15} /> Add audio files</button>
             <input ref={fileInput} className="visually-hidden" type="file" accept="audio/*" multiple onChange={(event) => void addFiles(event.currentTarget.files)} />
-            <p className="storage-note">Imported files use this browser's File System (OPFS) or IndexedDB. Pairing uploads these audio files to the shared room; the relay stores audio in MongoDB GridFS.</p>
+            <p className="storage-note">Imported audio stays in this browser and is only available on this device. To share music across paired sites, use an audio URL.</p>
             <form className="url-form" onSubmit={addUrl}>
               <label htmlFor="track-title">Save an audio URL to this device</label>
               <input id="track-title" value={urlTitle} onChange={(event) => setUrlTitle(event.target.value)} placeholder="Track title (optional)" />

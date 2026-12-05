@@ -24,51 +24,11 @@ class MemoryStorage {
   }
 }
 
-class MemoryFiles {
-  values = new Map();
-
-  async head(key) {
-    const value = this.values.get(key);
-    return value ? { size: value.bytes.byteLength, etag: 'etag' } : null;
-  }
-
-  async put(key, body, options = {}) {
-    const bytes = await new Response(body).arrayBuffer();
-    this.values.set(key, {
-      bytes,
-      contentType: options.httpMetadata?.contentType,
-    });
-    return { size: bytes.byteLength };
-  }
-
-  async get(key, options) {
-    const value = this.values.get(key);
-    if (!value) return null;
-    const fullSize = value.bytes.byteLength;
-    const offset = options?.range?.offset ?? 0;
-    const length = options?.range?.length ?? fullSize;
-    const bytes = value.bytes.slice(offset, offset + length);
-    return {
-      body: new Response(bytes).body,
-      size: bytes.byteLength,
-      etag: 'etag',
-      httpEtag: '"etag"',
-      httpMetadata: { contentType: value.contentType },
-    };
-  }
-
-  async delete(key) {
-    this.values.delete(key);
-  }
-}
-
 function createEnvironment() {
-  const files = new MemoryFiles();
   const rooms = new Map();
   const env = {
     ALLOWED_ORIGINS: origin,
     ASSETS: { fetch: async () => new Response('site asset') },
-    MUSIC_FILES: files,
     MUSIC_ROOMS: {
       idFromName: (name) => name,
       get: (name) => {
@@ -117,7 +77,7 @@ test('relay rejects unconfigured origins and answers preflight for allowed origi
   assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
 });
 
-test('paired library uploads and serves an audio file with byte-range support', async () => {
+test('paired library syncs URL tracks without R2 and rejects imported audio sharing', async () => {
   const env = createEnvironment();
   const manifestResponse = await worker.fetch(apiRequest(`/v1/library?${pairedQuery()}`, {
     method: 'PUT',
@@ -130,38 +90,26 @@ test('paired library uploads and serves an audio file with byte-range support', 
     }),
   }), env);
   assert.equal(manifestResponse.status, 200);
-  assert.deepEqual(await manifestResponse.json(), { missingFiles: ['song-1'] });
+  assert.deepEqual(await manifestResponse.json(), { missingFiles: [] });
+
+  const libraryResponse = await worker.fetch(apiRequest(`/v1/library?${pairedQuery()}`), env);
+  const library = await libraryResponse.json();
+  assert.deepEqual(library.tracks, [
+    { id: 'url-1', title: 'Remote', artist: 'Artist', kind: 'url', audioUrl: 'https://cdn.example/song.mp3' },
+  ]);
 
   const uploadResponse = await worker.fetch(apiRequest(`/v1/library/song-1/file?${pairedQuery()}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'audio/mpeg' },
     body: new Blob(['music']),
   }), env);
-  assert.equal(uploadResponse.status, 204);
+  assert.equal(uploadResponse.status, 410);
+  assert.deepEqual(await uploadResponse.json(), {
+    error: 'Imported audio sharing is disabled; only audio URLs sync.',
+  });
 
-  const libraryResponse = await worker.fetch(apiRequest(`/v1/library?${pairedQuery()}`), env);
-  const library = await libraryResponse.json();
-  assert.equal(library.tracks.length, 2);
-  const fileTrack = library.tracks.find((track) => track.id === 'song-1');
-  assert.match(fileTrack.audioUrl, /\/v1\/library\/audio\/song-1\?/);
-
-  const audioResponse = await worker.fetch(apiRequest(fileTrack.audioUrl), env);
-  assert.equal(audioResponse.status, 200);
-  assert.equal(await audioResponse.text(), 'music');
-
-  const rangeResponse = await worker.fetch(apiRequest(fileTrack.audioUrl, {
-    headers: { Range: 'bytes=1-3' },
-  }), env);
-  assert.equal(rangeResponse.status, 206);
-  assert.equal(rangeResponse.headers.get('Content-Range'), 'bytes 1-3/5');
-  assert.equal(await rangeResponse.text(), 'usi');
-
-  const deleteResponse = await worker.fetch(apiRequest(`/v1/library/song-1?${pairedQuery()}`, {
-    method: 'DELETE',
-  }), env);
-  assert.equal(deleteResponse.status, 204);
-  const missingAudio = await worker.fetch(apiRequest(fileTrack.audioUrl), env);
-  assert.equal(missingAudio.status, 404);
+  const audioResponse = await worker.fetch(apiRequest(`/v1/library/audio/song-1?${pairedQuery()}`), env);
+  assert.equal(audioResponse.status, 410);
 });
 
 test('playback lease and command state are persisted in the room', async () => {
