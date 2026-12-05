@@ -29,10 +29,13 @@ account ID is `412129c771d1d128b3aa01c471123005`.
 3. Visit the Worker URL followed by `/healthz`. It should return HTTP 200 and
    `{"status":"ok"}`.
 
-The three family frontends use the verified Worker URL
-`https://simoouahbi-github-io.simoouahbi-412.workers.dev` by default, so
-`VITE_MUSIC_SYNC_URL` is an optional override rather than a required GitHub
-Actions variable. GitHub Pages itself cannot run the relay backend.
+Pairing codes are scoped to the relay that created them. The Simoouahbi and
+Adam frontends use the shared relay
+`https://simoouahbighalinoa-github-io.simoouahbi-483.workers.dev` so they can
+read rooms created by the other sites using that relay. This repository's
+Worker remains available for a separate local build by setting
+`VITE_MUSIC_SYNC_URL`; all sites using a given pairing code must use the same
+relay URL. GitHub Pages itself cannot run the relay backend.
 
 If Cloudflare Workers Builds defines an `ALLOWED_ORIGINS` override, set it to
 `https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io`.

@@ -49,7 +49,7 @@ jobs:
         env:
           VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
           VITE_FAMILY_AUTH_API_URL: ${{ vars.VITE_FAMILY_AUTH_API_URL }}
-          VITE_MUSIC_SYNC_URL: ${{ vars.VITE_MUSIC_SYNC_URL }}
+          VITE_MUSIC_SYNC_URL: https://simoouahbighalinoa-github-io.simoouahbi-483.workers.dev
         run: npm run build
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
