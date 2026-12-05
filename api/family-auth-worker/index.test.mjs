@@ -93,7 +93,7 @@ function makeEnv(overrides = {}) {
   };
 }
 
-test('all registered repository owners can sign in to every registered site', () => {
+test('sign-in permissions are restricted per site for Simo, Noa, and Adam', () => {
   const siteLogins = [
     'SimoOuahbi',
     'NoaOuahbi',
@@ -119,9 +119,19 @@ test('all registered repository owners can sign in to every registered site', ()
     'https://simoouahbighalinoa.github.io/0661619230.github.io/protectedUSERS_root_path_secure/',
     'https://simoouahbighalinoa.github.io/protectedUSERS_root_path_secure/',
   ];
+  const allowedLoginsByPage = new Map([
+    [parentPage, ['simoouahbi']],
+    [noaPage, ['simoouahbi', 'NoaOuahbi', 'ADAMGHALIOUAHBI']],
+    [adamPage, ['simoouahbi', 'NoaOuahbi', 'ADAMGHALIOUAHBI']],
+  ]);
   for (const page of sitePages) {
+    const allowedLogins = allowedLoginsByPage.get(page) ?? siteLogins;
     for (const login of siteLogins) {
-      assert.equal(isAllowedGitHubLogin(login, page), true, `${login} should be allowed on ${page}`);
+      assert.equal(
+        isAllowedGitHubLogin(login, page),
+        allowedLogins.some((allowedLogin) => allowedLogin.toLowerCase() === login.toLowerCase()),
+        `${login} should have the correct access on ${page}`,
+      );
     }
     assert.equal(isAllowedGitHubLogin('unrelated-account', page), false);
   }
@@ -239,6 +249,14 @@ test('a child can sign in as a sibling and the session response is credentialed'
     createdAt: '2026-12-01T00:00:00.000Z',
     lastLoginAt: '2026-12-02T00:00:00.000Z',
   });
+
+  const disallowedSiteResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/auth/me', {
+    headers: {
+      Cookie: `simo_family_session=${sessionToken}`,
+      Origin: 'https://simoouahbi.github.io',
+    },
+  }), env);
+  assert.equal(disallowedSiteResponse.status, 401);
 });
 
 test('OAuth can safely return to a registered site homepage', async () => {

@@ -4,24 +4,34 @@ const STATE_MAX_AGE_SECONDS = 10 * 60;
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const PROTECTED_USERS_PATH = '/protectedUSERS_root_path_secure/';
 const PARENT_ORIGIN = 'https://simoouahbi.github.io';
+const NOA_ORIGIN = 'https://noaouahbi.github.io';
+const ADAM_ORIGIN = 'https://adamghaliouahbi.github.io';
 const PROJECT_SITE_RETURN_URL = 'https://simoouahbighalinoa.github.io/0661619230.github.io/';
 const SITE_OWNER_BY_ORIGIN = new Map([
   ['https://adaligo.github.io', 'ADALIGO'],
-  ['https://adamghaliouahbi.github.io', 'ADAMGHALIOUAHBI'],
+  [ADAM_ORIGIN, 'ADAMGHALIOUAHBI'],
   ['https://brandysocialsae.github.io', 'brandysocialsae'],
   ['https://khadijachahmoud.github.io', 'KhadijaChahmoud'],
   ['https://khadijadaughter.github.io', 'KhadijaDaughter'],
   ['https://khadijason.github.io', 'khadijaSon'],
   ['https://marociasong.github.io', 'Marociasong'],
-  ['https://noaouahbi.github.io', 'NoaOuahbi'],
+  [NOA_ORIGIN, 'NoaOuahbi'],
   [PARENT_ORIGIN, 'simoouahbi'],
   ['https://simoouahbighalinoa.github.io', 'simoouahbiGHALINOA'],
 ]);
 const SOCIAL_GITHUB_LOGINS = new Set(
   Array.from(SITE_OWNER_BY_ORIGIN.values(), (login) => login.toLowerCase()),
 );
+const FAMILY_GITHUB_LOGINS = new Set(['simoouahbi', 'noaouahbi', 'adamghaliouahbi']);
 const ALLOWED_GITHUB_LOGINS_BY_ORIGIN = new Map(
-  Array.from(SITE_OWNER_BY_ORIGIN.keys(), (origin) => [origin, SOCIAL_GITHUB_LOGINS]),
+  Array.from(SITE_OWNER_BY_ORIGIN.keys(), (origin) => [
+    origin,
+    origin === PARENT_ORIGIN
+      ? new Set(['simoouahbi'])
+      : [NOA_ORIGIN, ADAM_ORIGIN].includes(origin)
+        ? FAMILY_GITHUB_LOGINS
+        : SOCIAL_GITHUB_LOGINS,
+  ]),
 );
 const SAFE_RETURN_PATHS = new Set(['/', PROTECTED_USERS_PATH]);
 
@@ -369,6 +379,10 @@ async function getSessionUser(request, env) {
       'DELETE FROM protected_user_sessions WHERE token_hash = ?',
     ).bind(tokenHash).run();
     return { user: null, expired: Boolean(session) };
+  }
+
+  if (!isAllowedGitHubLogin(session.username, request.headers.get('Origin') ?? '')) {
+    return { user: null, expired: false };
   }
 
   return {

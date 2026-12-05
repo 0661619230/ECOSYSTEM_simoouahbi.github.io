@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hashSessionToken, isValidOAuthState } from './githubAuth.js';
+import { hashSessionToken, isAllowedGitHubLogin, isValidOAuthState } from './githubAuth.js';
 
 test('OAuth state must match the browser cookie exactly', () => {
   const state = 'a'.repeat(64);
@@ -16,4 +16,10 @@ test('session tokens are stored as deterministic SHA-256 hashes, not raw values'
   assert.equal(hash, hashSessionToken(token));
   assert.equal(hash.length, 64);
   assert.notEqual(hash, token);
+});
+
+test('only the configured GitHub login can access Simo private area', () => {
+  assert.equal(isAllowedGitHubLogin('SimoOuahbi', 'simoouahbi'), true);
+  assert.equal(isAllowedGitHubLogin('NoaOuahbi', 'simoouahbi'), false);
+  assert.equal(isAllowedGitHubLogin('simoouahbi', ''), false);
 });

@@ -88,6 +88,16 @@ export function isValidOAuthState(cookieState: string | null, queryState: string
   return cookieBytes.length === queryBytes.length && timingSafeEqual(cookieBytes, queryBytes);
 }
 
+export function isAllowedGitHubLogin(login: string, allowedLogins = process.env.ALLOWED_GITHUB_LOGINS ?? ''): boolean {
+  const allowed = new Set(
+    allowedLogins
+      .split(',')
+      .map((value) => value.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  return allowed.has(login.trim().toLowerCase());
+}
+
 function sendJson(response: ServerResponse, status: number, payload: unknown, headers: Record<string, string> = {}): void {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -230,6 +240,10 @@ export async function completeGitHubLogin(
   if (!profile) {
     console.error('GitHub returned an invalid user profile.');
     redirect(response, protectedUsersUrl(configuration, 'github_login_failed'), [clearStateCookie()]);
+    return;
+  }
+  if (!isAllowedGitHubLogin(profile.login)) {
+    redirect(response, protectedUsersUrl(configuration, 'not_authorized'), [clearStateCookie()]);
     return;
   }
 
