@@ -29,11 +29,10 @@ account ID is `412129c771d1d128b3aa01c471123005`.
 3. Visit the Worker URL followed by `/healthz`. It should return HTTP 200 and
    `{"status":"ok"}`.
 
-After deployment, set the exact Worker URL as the GitHub Actions repository
-variable `VITE_MUSIC_SYNC_URL` in all three GitHub Pages repositories, then
-rebuild and redeploy each site. The app deliberately has no hard-coded Worker
-URL, so it cannot silently send music requests to a different Cloudflare
-account. GitHub Pages itself cannot run the relay backend.
+The three family frontends use the verified Worker URL
+`https://simoouahbi-github-io.simoouahbi-412.workers.dev` by default, so
+`VITE_MUSIC_SYNC_URL` is an optional override rather than a required GitHub
+Actions variable. GitHub Pages itself cannot run the relay backend.
 
 If Cloudflare Workers Builds defines an `ALLOWED_ORIGINS` override, set it to
 `https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io`.
