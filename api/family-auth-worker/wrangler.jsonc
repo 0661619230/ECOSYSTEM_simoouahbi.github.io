@@ -17,7 +17,7 @@
     }
   ],
   "vars": {
-    "GITHUB_CLIENT_ID": "",
-    "GITHUB_CALLBACK_URL": ""
+    "GITHUB_CLIENT_ID": "Ov23liGzMK5Ltnm6Aa02",
+    "GITHUB_CALLBACK_URL": "https://simoouahbi-family-auth.simoouahbi-412.workers.dev/auth/github/callback"
   }
 }

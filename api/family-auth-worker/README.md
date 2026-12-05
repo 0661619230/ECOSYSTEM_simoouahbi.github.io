@@ -62,40 +62,13 @@ Copy the resulting `workers.dev` URL. The callback URL is:
 <WORKER_URL>/auth/github/callback
 ```
 
-## 4. Create the GitHub OAuth App under the father account
+## 4. GitHub OAuth app
 
-While signed in to GitHub as **Simoouahbi** (not KhadijaDaughter or `simoouahbiGHALINOA`), open **Settings → Developer settings → OAuth Apps → New OAuth App**.
+The shared OAuth app is registered under **Simoouahbi**. Its public Client ID and callback URL are already set in `wrangler.jsonc`; its Client Secret remains stored as a Cloudflare Worker secret. The same app authenticates the four allowed family accounts: Simoouahbi, NoaOuahbi, ADAMGHALIOUAHBI, and KhadijaChahmoud. Do not create another OAuth app or put the Client Secret in this repository.
 
-Enter:
+## 5. Point the Pages builds to the shared Worker
 
-- Application name: `Simoouahbi Family Sign-In`
-- Homepage URL: `https://simoouahbi.github.io`
-- Authorization callback URL: the callback URL from step 3
-
-Register the app. Copy its Client ID into `GITHUB_CLIENT_ID` in `wrangler.jsonc`, and set the exact same callback URL in `GITHUB_CALLBACK_URL`.
-
-Store the Client Secret only as a Cloudflare Worker secret. From this directory, run:
-
-```powershell
-wrangler secret put GITHUB_CLIENT_SECRET --config .\wrangler.jsonc
-```
-
-Paste the Client Secret only into Wrangler's secure prompt. Never put it in this repository, a GitHub Actions variable, or a chat message. Then deploy again:
-
-```powershell
-wrangler deploy --config .\wrangler.jsonc
-```
-
-## 5. Point the three Pages builds to the shared Worker
-
-For each GitHub Pages repository, add the repository **Actions variable** `VITE_FAMILY_AUTH_API_URL` with the Worker URL (without a trailing slash):
-
-- `simoouahbi/simoouahbi.github.io`
-- `NoaOuahbi/NoaOuahbi.github.io`
-- `ADAMGHALIOUAHBI/AdamGhaliOuahbi.github.io`
-
-The Pages workflow reads this variable at build time. The existing `VITE_API_BASE_URL` remains unchanged for the other site APIs.
-After the code and variable are in each repository, run its **Deploy GitHub Pages** workflow (or push the changes to its `main` branch).
+The protected-users frontends default to the shared Worker URL, so `VITE_FAMILY_AUTH_API_URL` is optional. If an override is needed, set it to the Worker URL without a trailing slash. The existing `VITE_API_BASE_URL` remains unchanged for the other site APIs.
 
 ## 6. Verify
 

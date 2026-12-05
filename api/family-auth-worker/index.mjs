@@ -4,10 +4,16 @@ const STATE_MAX_AGE_SECONDS = 10 * 60;
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const PROTECTED_USERS_PATH = '/protectedUSERS_root_path_secure/';
 const PARENT_ORIGIN = 'https://simoouahbi.github.io';
+const FAMILY_GITHUB_LOGINS = new Set([
+  'simoouahbi',
+  'noaouahbi',
+  'adamghaliouahbi',
+  'khadijachahmoud',
+]);
 const FAMILY_ACCESS_BY_ORIGIN = new Map([
-  [PARENT_ORIGIN, new Set(['simoouahbi'])],
-  ['https://noaouahbi.github.io', new Set(['simoouahbi', 'noaouahbi', 'adamghaliouahbi'])],
-  ['https://adamghaliouahbi.github.io', new Set(['simoouahbi', 'noaouahbi', 'adamghaliouahbi'])],
+  [PARENT_ORIGIN, FAMILY_GITHUB_LOGINS],
+  ['https://noaouahbi.github.io', FAMILY_GITHUB_LOGINS],
+  ['https://adamghaliouahbi.github.io', FAMILY_GITHUB_LOGINS],
 ]);
 
 function jsonResponse(status, payload, headers = {}) {

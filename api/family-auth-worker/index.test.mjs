@@ -58,16 +58,19 @@ function makeEnv(overrides = {}) {
   };
 }
 
-test('parent login is parent-only while child sites accept all three family accounts', () => {
-  assert.equal(isAllowedGitHubLogin('SimoOuahbi', parentPage), true);
-  assert.equal(isAllowedGitHubLogin('NoaOuahbi', parentPage), false);
-  assert.equal(isAllowedGitHubLogin('ADAMGHALIOUAHBI', parentPage), false);
-  for (const page of [noaPage, adamPage]) {
-    assert.equal(isAllowedGitHubLogin('simoouahbi', page), true);
-    assert.equal(isAllowedGitHubLogin('NoaOuahbi', page), true);
-    assert.equal(isAllowedGitHubLogin('ADAMGHALIOUAHBI', page), true);
+test('only the four family accounts can sign in to any protected site', () => {
+  const familyLogins = [
+    'SimoOuahbi',
+    'NoaOuahbi',
+    'ADAMGHALIOUAHBI',
+    'KhadijaChahmoud',
+  ];
+  for (const page of [parentPage, noaPage, adamPage]) {
+    for (const login of familyLogins) {
+      assert.equal(isAllowedGitHubLogin(login, page), true, `${login} should be allowed on ${page}`);
+    }
+    assert.equal(isAllowedGitHubLogin('unrelated-account', page), false);
   }
-  assert.equal(isAllowedGitHubLogin('unrelated-account', noaPage), false);
 });
 
 test('OAuth start saves the requested child return URL and sets a secure state cookie', async () => {
