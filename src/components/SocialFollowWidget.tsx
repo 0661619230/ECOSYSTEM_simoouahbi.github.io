@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useState } from 'react';
+import './SocialFollowWidget.css';
+
+const API_BASE = 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev';
+
+type Person = {
+  username: string;
+  displayName: string;
+  avatarUrl: string;
+  profileUrl: string;
+};
+
+type IncomingRequest = {
+  id: string;
+  createdAt: string;
+  requester: Person;
+};
+
+type Overview = {
+  target: {
+    login: string;
+    displayName: string;
+    avatarUrl: string;
+  };
+  viewer: { username: string } | null;
+  relation: 'self' | 'following' | 'pending' | 'none';
+  followers: Person[];
+  following: Person[];
+  incomingRequests: IncomingRequest[];
+};
+
+async function responseError(response: Response): Promise<Error> {
+  let detail = '';
+  try {
+    const body = await response.json() as { error?: string; message?: string };
+    detail = body.message || body.error || '';
+  } catch {
+    // The server may return an empty or non-JSON error response.
+  }
+  return new Error(detail || `Request failed (${response.status}).`);
+}
+
+function PersonList({ title, people }: { title: string; people: Person[] }) {
+  return (
+    <section className="social-follow-list" aria-label={title}>
+      <h4>{title} <span>{people.length}</span></h4>
+      {people.length === 0 ? (
+        <p className="social-follow-empty">No {title.toLowerCase()} yet.</p>
+      ) : (
+        <ul>
+          {people.map((person) => (
+            <li key={person.username}>
+              <a href={person.profileUrl} target="_blank" rel="noreferrer">
+                <img src={person.avatarUrl} alt="" loading="lazy" />
+                <span>{person.displayName || person.username}</span>
+                <small>@{person.username}</small>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default function SocialFollowWidget() {
+  const [overview, setOverview] = useState<Overview | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  const refreshOverview = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch(`${API_BASE}/api/social/overview`, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw await responseError(response);
+      setOverview(await response.json() as Overview);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Unable to load follow information.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void refreshOverview();
+  }, [refreshOverview]);
+
+  const runAction = async (url: string, init: RequestInit, successMessage: string) => {
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch(`${API_BASE}${url}`, { ...init, credentials: 'include' });
+      if (response.status === 409) {
+        await refreshOverview();
+        setNotice('This follow request is already pending or your relationship has changed. Your status was refreshed.');
+        return;
+      }
+      if (!response.ok) throw await responseError(response);
+      await refreshOverview();
+      setNotice(successMessage);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'The follow action could not be completed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loginUrl = `${API_BASE}/auth/github?return_to=${encodeURIComponent(`${window.location.origin}/`)}`;
+  const isOwner = Boolean(
+    overview?.viewer?.username
+    && overview.target.login.toLowerCase() === overview.viewer.username.toLowerCase(),
+  );
+
+  return (
+    <section className="social-follow-widget" aria-labelledby="social-follow-title">
+      <div className="social-follow-heading">
+        <div>
+          <h3 id="social-follow-title">Follow this site</h3>
+          <p>Follow {overview?.target.displayName || overview?.target.login || 'this site'} in the shared repository network.</p>
+        </div>
+        {overview && (
+          <div className="social-follow-counts" aria-label="Follow counts">
+            <span><strong>{overview.followers.length}</strong> followers</span>
+            <span><strong>{overview.following.length}</strong> following</span>
+          </div>
+        )}
+      </div>
+
+      <div className="social-follow-controls">
+        {loading && !overview ? (
+          <p role="status">Loading follow information…</p>
+        ) : overview?.relation === 'self' ? (
+          <span className="social-follow-self">This is your site.</span>
+        ) : overview?.relation === 'following' ? (
+          <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/follow', { method: 'DELETE' }, 'You no longer follow this site.')}>
+            {busy ? 'Updating…' : 'Following · Unfollow'}
+          </button>
+        ) : overview?.relation === 'pending' ? (
+          <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/follow', { method: 'DELETE' }, 'Your follow request was canceled.')}>
+            {busy ? 'Updating…' : 'Request pending · Cancel'}
+          </button>
+        ) : overview?.viewer ? (
+          <button className="primary-button" type="button" disabled={busy} onClick={() => void runAction('/api/social/requests', { method: 'POST' }, 'Follow request sent.')}>
+            {busy ? 'Sending…' : 'Follow'}
+          </button>
+        ) : (
+          <a className="primary-button" href={loginUrl}>Sign in with GitHub to follow</a>
+        )}
+        {loading && overview && <span className="social-follow-refreshing" role="status">Refreshing…</span>}
+      </div>
+
+      {error && (
+        <div className="social-follow-error" role="alert">
+          <span>{error}</span>
+          <button className="secondary-button" type="button" disabled={loading} onClick={() => void refreshOverview()}>Retry</button>
+        </div>
+      )}
+      {notice && <p className="social-follow-notice" role="status">{notice}</p>}
+
+      {overview && (
+        <div className="social-follow-details">
+          <PersonList title="Followers" people={overview.followers} />
+          <PersonList title="Following" people={overview.following} />
+          {isOwner && (
+            <section className="social-follow-list social-follow-requests" aria-label="Incoming follow requests">
+              <h4>Incoming requests <span>{overview.incomingRequests.length}</span></h4>
+              {overview.incomingRequests.length === 0 ? (
+                <p className="social-follow-empty">No pending requests.</p>
+              ) : (
+                <ul>
+                  {overview.incomingRequests.map((request) => (
+                    <li key={request.id} className="social-follow-request">
+                      <a href={request.requester.profileUrl} target="_blank" rel="noreferrer">
+                        <img src={request.requester.avatarUrl} alt="" loading="lazy" />
+                        <span>{request.requester.displayName || request.requester.username}</span>
+                        <small>@{request.requester.username}</small>
+                      </a>
+                      <div className="social-follow-request-actions">
+                        <button className="primary-button" type="button" disabled={busy} onClick={() => void runAction(`/api/social/requests/${encodeURIComponent(request.id)}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'accept' }) }, 'Follow request accepted.')}>Accept</button>
+                        <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction(`/api/social/requests/${encodeURIComponent(request.id)}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decline' }) }, 'Follow request declined.')}>Decline</button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

@@ -4,17 +4,26 @@ const STATE_MAX_AGE_SECONDS = 10 * 60;
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 const PROTECTED_USERS_PATH = '/protectedUSERS_root_path_secure/';
 const PARENT_ORIGIN = 'https://simoouahbi.github.io';
-const FAMILY_GITHUB_LOGINS = new Set([
-  'simoouahbi',
-  'noaouahbi',
-  'adamghaliouahbi',
-  'khadijachahmoud',
+const SITE_OWNER_BY_ORIGIN = new Map([
+  ['https://0661619230.github.io', 'simoouahbiGHALINOA'],
+  ['https://adaligo.github.io', 'ADALIGO'],
+  ['https://adamghaliouahbi.github.io', 'ADAMGHALIOUAHBI'],
+  ['https://brandysocialsae.github.io', 'brandysocialsae'],
+  ['https://khadijachahmoud.github.io', 'KhadijaChahmoud'],
+  ['https://khadijadaughter.github.io', 'KhadijaDaughter'],
+  ['https://khadijason.github.io', 'khadijaSon'],
+  ['https://marociasong.github.io', 'Marociasong'],
+  ['https://noaouahbi.github.io', 'NoaOuahbi'],
+  [PARENT_ORIGIN, 'simoouahbi'],
+  ['https://simoouahbighalinoa.github.io', 'simoouahbiGHALINOA'],
 ]);
-const FAMILY_ACCESS_BY_ORIGIN = new Map([
-  [PARENT_ORIGIN, FAMILY_GITHUB_LOGINS],
-  ['https://noaouahbi.github.io', FAMILY_GITHUB_LOGINS],
-  ['https://adamghaliouahbi.github.io', FAMILY_GITHUB_LOGINS],
-]);
+const SOCIAL_GITHUB_LOGINS = new Set(
+  Array.from(SITE_OWNER_BY_ORIGIN.values(), (login) => login.toLowerCase()),
+);
+const ALLOWED_GITHUB_LOGINS_BY_ORIGIN = new Map(
+  Array.from(SITE_OWNER_BY_ORIGIN.keys(), (origin) => [origin, SOCIAL_GITHUB_LOGINS]),
+);
+const SAFE_RETURN_PATHS = new Set(['/', PROTECTED_USERS_PATH]);
 
 function jsonResponse(status, payload, headers = {}) {
   return new Response(JSON.stringify(payload), {
@@ -85,7 +94,7 @@ function readConfiguration(env) {
 }
 
 function isAllowedOrigin(origin) {
-  return Boolean(origin && FAMILY_ACCESS_BY_ORIGIN.has(origin));
+  return Boolean(origin && ALLOWED_GITHUB_LOGINS_BY_ORIGIN.has(origin));
 }
 
 function addCorsHeaders(response, request) {
@@ -128,8 +137,8 @@ function safeReturnUrl(value) {
   try {
     const url = new URL(value, PARENT_ORIGIN);
     if (
-      !FAMILY_ACCESS_BY_ORIGIN.has(url.origin)
-      || url.pathname !== PROTECTED_USERS_PATH
+      !ALLOWED_GITHUB_LOGINS_BY_ORIGIN.has(url.origin)
+      || !SAFE_RETURN_PATHS.has(url.pathname)
       || url.search
       || url.hash
       || url.username
@@ -146,7 +155,7 @@ function safeReturnUrl(value) {
 export function isAllowedGitHubLogin(username, returnUrl) {
   if (typeof username !== 'string' || typeof returnUrl !== 'string') return false;
   try {
-    const allowedLogins = FAMILY_ACCESS_BY_ORIGIN.get(new URL(returnUrl).origin);
+    const allowedLogins = ALLOWED_GITHUB_LOGINS_BY_ORIGIN.get(new URL(returnUrl).origin);
     return Boolean(allowedLogins?.has(username.trim().toLowerCase()));
   } catch {
     return false;
@@ -333,10 +342,11 @@ async function completeGitHubLogin(request, env, configuration) {
   ]);
 }
 
-async function getCurrentUser(request, env) {
+async function getSessionUser(request, env) {
   const sessionToken = readCookie(request, SESSION_COOKIE);
-  if (!sessionToken) return jsonResponse(401, { error: 'Authentication required.' });
+  if (!sessionToken) return { user: null, expired: false };
 
+  const tokenHash = await hashToken(sessionToken);
   const session = await env.AUTH_DB.prepare(`
     SELECT
       s.expires_at,
@@ -352,20 +362,17 @@ async function getCurrentUser(request, env) {
     FROM protected_user_sessions s
     JOIN protected_users u ON u.id = s.user_id
     WHERE s.token_hash = ?
-  `).bind(await hashToken(sessionToken)).first();
+  `).bind(tokenHash).first();
 
   if (!session || session.expires_at <= Date.now()) {
-    if (session) {
-      await env.AUTH_DB.prepare('DELETE FROM protected_user_sessions WHERE token_hash = ?')
-        .bind(await hashToken(sessionToken))
-        .run();
-    }
-    return jsonResponse(401, { error: 'Your session has expired. Sign in again.' }, {
-      'Set-Cookie': clearSessionCookie(),
-    });
+    if (session) await env.AUTH_DB.prepare(
+      'DELETE FROM protected_user_sessions WHERE token_hash = ?',
+    ).bind(tokenHash).run();
+    return { user: null, expired: Boolean(session) };
   }
 
-  return jsonResponse(200, {
+  return {
+    expired: false,
     user: {
       id: session.id,
       githubId: session.github_id,
@@ -377,7 +384,247 @@ async function getCurrentUser(request, env) {
       createdAt: session.created_at,
       lastLoginAt: session.last_login_at,
     },
-  });
+  };
+}
+
+function unauthorizedSession(expired = false) {
+  return jsonResponse(401, {
+    error: expired ? 'Your session has expired. Sign in again.' : 'Authentication required.',
+  }, expired ? { 'Set-Cookie': clearSessionCookie() } : {});
+}
+
+async function getCurrentUser(request, env) {
+  const { user, expired } = await getSessionUser(request, env);
+  if (!user) return unauthorizedSession(expired);
+  return jsonResponse(200, { user });
+}
+
+function publicProfile(user) {
+  return {
+    username: user.username,
+    displayName: user.display_name,
+    avatarUrl: user.avatar_url,
+    profileUrl: user.profile_url,
+  };
+}
+
+async function getSocialOverview(request, env) {
+  const origin = request.headers.get('Origin');
+  const targetLogin = SITE_OWNER_BY_ORIGIN.get(origin);
+  if (!targetLogin) return jsonResponse(403, { error: 'This site is not registered for social follows.' });
+
+  const target = await env.AUTH_DB.prepare(`
+    SELECT id, username, display_name, avatar_url, profile_url
+    FROM protected_users
+    WHERE lower(username) = ?
+  `).bind(targetLogin.toLowerCase()).first();
+  const { user: viewer, expired } = await getSessionUser(request, env);
+  const sameAccount = viewer?.username.toLowerCase() === targetLogin.toLowerCase();
+  let relation = sameAccount ? 'self' : 'none';
+  let followers = [];
+  let following = [];
+  let incomingRequests = [];
+
+  if (target?.id) {
+    const [followerRows, followingRows] = await Promise.all([
+      env.AUTH_DB.prepare(`
+        SELECT u.username, u.display_name, u.avatar_url, u.profile_url
+        FROM follows f
+        JOIN protected_users u ON u.id = f.follower_user_id
+        WHERE f.followed_user_id = ?
+        ORDER BY f.created_at DESC
+        LIMIT 50
+      `).bind(target.id).all(),
+      env.AUTH_DB.prepare(`
+        SELECT u.username, u.display_name, u.avatar_url, u.profile_url
+        FROM follows f
+        JOIN protected_users u ON u.id = f.followed_user_id
+        WHERE f.follower_user_id = ?
+        ORDER BY f.created_at DESC
+        LIMIT 50
+      `).bind(target.id).all(),
+    ]);
+    followers = (followerRows.results ?? []).map(publicProfile);
+    following = (followingRows.results ?? []).map(publicProfile);
+  }
+
+  if (viewer && !sameAccount) {
+    if (target?.id) {
+      const existingFollow = await env.AUTH_DB.prepare(`
+        SELECT 1 AS found
+        FROM follows
+        WHERE follower_user_id = ? AND followed_user_id = ?
+      `).bind(viewer.id, target.id).first();
+      if (existingFollow) relation = 'following';
+    }
+    if (relation === 'none') {
+      const request = await env.AUTH_DB.prepare(`
+        SELECT id FROM follow_requests
+        WHERE requester_user_id = ? AND recipient_login = ? AND status = 'pending'
+      `).bind(viewer.id, targetLogin.toLowerCase()).first();
+      if (request) relation = 'pending';
+    }
+  }
+
+  if (sameAccount) {
+    const requestRows = await env.AUTH_DB.prepare(`
+      SELECT
+        r.id,
+        r.created_at,
+        u.username,
+        u.display_name,
+        u.avatar_url,
+        u.profile_url
+      FROM follow_requests r
+      JOIN protected_users u ON u.id = r.requester_user_id
+      WHERE r.recipient_login = ? AND r.status = 'pending'
+      ORDER BY r.created_at DESC
+      LIMIT 50
+    `).bind(targetLogin.toLowerCase()).all();
+    incomingRequests = (requestRows.results ?? []).map((request) => ({
+      id: request.id,
+      createdAt: request.created_at,
+      requester: publicProfile(request),
+    }));
+  }
+
+  return jsonResponse(200, {
+    target: {
+      login: targetLogin,
+      displayName: target?.display_name ?? targetLogin,
+      avatarUrl: target?.avatar_url ?? null,
+    },
+    viewer: viewer ? { username: viewer.username } : null,
+    relation,
+    followers,
+    following,
+    incomingRequests,
+  }, expired ? { 'Set-Cookie': clearSessionCookie() } : {});
+}
+
+async function createSocialFollowRequest(request, env) {
+  const origin = request.headers.get('Origin');
+  const targetLogin = SITE_OWNER_BY_ORIGIN.get(origin)?.toLowerCase();
+  if (!targetLogin) return jsonResponse(403, { error: 'This site is not registered for social follows.' });
+
+  const { user, expired } = await getSessionUser(request, env);
+  if (!user) return unauthorizedSession(expired);
+  if (user.username.toLowerCase() === targetLogin) {
+    return jsonResponse(409, { error: 'You cannot follow your own site.' });
+  }
+
+  const target = await env.AUTH_DB.prepare(
+    'SELECT id FROM protected_users WHERE lower(username) = ?',
+  ).bind(targetLogin).first();
+  if (target?.id) {
+    const existingFollow = await env.AUTH_DB.prepare(`
+      SELECT 1 AS found
+      FROM follows
+      WHERE follower_user_id = ? AND followed_user_id = ?
+    `).bind(user.id, target.id).first();
+    if (existingFollow) return jsonResponse(200, { relation: 'following' });
+  }
+
+  const existingRequest = await env.AUTH_DB.prepare(`
+    SELECT id FROM follow_requests
+    WHERE requester_user_id = ? AND recipient_login = ? AND status = 'pending'
+  `).bind(user.id, targetLogin).first();
+  if (existingRequest) return jsonResponse(200, { relation: 'pending', requestId: existingRequest.id });
+
+  const now = new Date().toISOString();
+  const requestId = crypto.randomUUID();
+  await env.AUTH_DB.prepare(`
+    INSERT OR IGNORE INTO follow_requests (
+      id, requester_user_id, recipient_login, status, created_at, updated_at
+    ) VALUES (?, ?, ?, 'pending', ?, ?)
+  `).bind(requestId, user.id, targetLogin, now, now).run();
+
+  const savedRequest = await env.AUTH_DB.prepare(`
+    SELECT id FROM follow_requests
+    WHERE requester_user_id = ? AND recipient_login = ? AND status = 'pending'
+  `).bind(user.id, targetLogin).first();
+  if (!savedRequest?.id) throw new Error('The follow request could not be saved.');
+  return jsonResponse(201, { relation: 'pending', requestId: savedRequest.id });
+}
+
+async function removeSocialFollow(request, env) {
+  const targetLogin = SITE_OWNER_BY_ORIGIN.get(request.headers.get('Origin'))?.toLowerCase();
+  if (!targetLogin) return jsonResponse(403, { error: 'This site is not registered for social follows.' });
+
+  const { user, expired } = await getSessionUser(request, env);
+  if (!user) return unauthorizedSession(expired);
+  const target = await env.AUTH_DB.prepare(
+    'SELECT id FROM protected_users WHERE lower(username) = ?',
+  ).bind(targetLogin).first();
+
+  if (target?.id) {
+    await env.AUTH_DB.prepare(`
+      DELETE FROM follows
+      WHERE follower_user_id = ? AND followed_user_id = ?
+    `).bind(user.id, target.id).run();
+  }
+  await env.AUTH_DB.prepare(`
+    UPDATE follow_requests
+    SET status = 'cancelled', updated_at = ?
+    WHERE requester_user_id = ? AND recipient_login = ? AND status = 'pending'
+  `).bind(new Date().toISOString(), user.id, targetLogin).run();
+  return jsonResponse(200, { relation: 'none' });
+}
+
+async function respondToSocialRequest(request, env, requestId) {
+  const targetLogin = SITE_OWNER_BY_ORIGIN.get(request.headers.get('Origin'))?.toLowerCase();
+  if (!targetLogin) return jsonResponse(403, { error: 'This site is not registered for social follows.' });
+
+  const { user, expired } = await getSessionUser(request, env);
+  if (!user) return unauthorizedSession(expired);
+  if (user.username.toLowerCase() !== targetLogin) {
+    return jsonResponse(403, { error: 'Only this site owner can respond to its follow requests.' });
+  }
+
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    return jsonResponse(400, { error: 'The request body must be valid JSON.' });
+  }
+  const action = payload && typeof payload === 'object' ? payload.action : null;
+  if (action !== 'accept' && action !== 'decline') {
+    return jsonResponse(400, { error: 'Choose either accept or decline.' });
+  }
+
+  const existing = await env.AUTH_DB.prepare(`
+    SELECT status FROM follow_requests
+    WHERE id = ? AND recipient_login = ?
+  `).bind(requestId, targetLogin).first();
+  if (!existing) return jsonResponse(404, { error: 'Follow request not found.' });
+  if (existing.status !== 'pending') {
+    return jsonResponse(409, { error: 'This follow request has already been answered.' });
+  }
+
+  const now = new Date().toISOString();
+  if (action === 'accept') {
+    await env.AUTH_DB.batch([
+      env.AUTH_DB.prepare(`
+        UPDATE follow_requests
+        SET status = 'accepted', updated_at = ?
+        WHERE id = ? AND recipient_login = ? AND status = 'pending'
+      `).bind(now, requestId, targetLogin),
+      env.AUTH_DB.prepare(`
+        INSERT OR IGNORE INTO follows (follower_user_id, followed_user_id, created_at)
+        SELECT requester_user_id, ?, ?
+        FROM follow_requests
+        WHERE id = ? AND recipient_login = ? AND status = 'accepted'
+      `).bind(user.id, now, requestId, targetLogin),
+    ]);
+  } else {
+    await env.AUTH_DB.prepare(`
+      UPDATE follow_requests
+      SET status = 'declined', updated_at = ?
+      WHERE id = ? AND recipient_login = ? AND status = 'pending'
+    `).bind(now, requestId, targetLogin).run();
+  }
+
+  return jsonResponse(200, { status: action === 'accept' ? 'accepted' : 'declined' });
 }
 
 async function logout(request, env) {
@@ -401,7 +648,7 @@ function corsPreflight(request) {
     headers: {
       'Access-Control-Allow-Credentials': 'true',
       'Access-Control-Allow-Headers': 'Accept, Content-Type',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
       'Access-Control-Allow-Origin': origin,
       'Access-Control-Max-Age': '600',
       'Vary': 'Origin',
@@ -437,6 +684,17 @@ export async function handleRequest(request, env) {
       response = configuration
         ? await logout(request, env)
         : jsonResponse(503, { error: 'GitHub sign-in is not configured on this Worker.' });
+    } else if (request.method === 'GET' && path === '/api/social/overview') {
+      response = await getSocialOverview(request, env);
+    } else if (request.method === 'POST' && path === '/api/social/requests') {
+      response = await createSocialFollowRequest(request, env);
+    } else if (request.method === 'DELETE' && path === '/api/social/follow') {
+      response = await removeSocialFollow(request, env);
+    } else if (request.method === 'POST' && path.startsWith('/api/social/requests/')) {
+      const requestMatch = path.match(/^\/api\/social\/requests\/([0-9a-f-]{36})\/respond$/i);
+      response = requestMatch
+        ? await respondToSocialRequest(request, env, requestMatch[1])
+        : jsonResponse(404, { error: 'Not found.' });
     } else {
       response = jsonResponse(404, { error: 'Not found.' });
     }

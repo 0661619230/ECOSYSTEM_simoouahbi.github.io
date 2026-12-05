@@ -1,11 +1,31 @@
-# Simoouahbi family sign-in setup
+# Shared repository sign-in and follow service
 
-This is a separate Cloudflare Worker for GitHub sign-in on the Simoouahbi, NoaOuahbi, and AdamGhaliOuahbi sites. These are separate existing GitHub repositories under their respective owners. Do not deploy it with the repository-root `wrangler.jsonc`; that file belongs to the existing music-sync Worker.
+This Cloudflare Worker provides GitHub sign-in and the shared follow-request service for the separate GitHub Pages repositories below. Do not deploy it with the repository-root `wrangler.jsonc`; that file belongs to the existing music-sync Worker.
 
-The access rules are:
+Each site origin is mapped to its repository owner's GitHub account. The same registered owners can sign in from any listed site; follow requests always target the owner mapped to the request's `Origin`, and only that owner can accept or decline a request.
 
-- `simoouahbi.github.io`: `simoouahbi` only.
-- `noaouahbi.github.io` and `adamghaliouahbi.github.io`: `simoouahbi`, `noaouahbi`, or `adamghaliouahbi`.
+| Site | Owner |
+| --- | --- |
+| `0661619230.github.io` | `simoouahbiGHALINOA` |
+| `ADALIGO.github.io` | `ADALIGO` |
+| `adamghaliouahbi.github.io` | `ADAMGHALIOUAHBI` |
+| `brandysocialsae.github.io` | `brandysocialsae` |
+| `KhadijaChahmoud.github.io` | `KhadijaChahmoud` |
+| `KhadijaDaughter.github.io` | `KhadijaDaughter` |
+| `KhadijaSon.github.io` | `khadijaSon` |
+| `Marociasong.github.io` | `Marociasong` |
+| `noaouahbi.github.io` | `NoaOuahbi` |
+| `simoouahbi.github.io` | `simoouahbi` |
+| `simoouahbiGHALINOA.github.io` | `simoouahbiGHALINOA` |
+
+The social API is:
+
+- `GET /api/social/overview` returns the current site's public followers/following lists and, for the signed-in owner, pending requests.
+- `POST /api/social/requests` sends a request to the owner associated with the caller's exact site origin.
+- `POST /api/social/requests/{id}/respond` accepts or declines a request; only the target site owner may respond.
+- `DELETE /api/social/follow` cancels the caller's pending request or removes an accepted follow.
+
+The frontend must send `credentials: 'include'`. Requests only create a one-way follow when accepted; the owner can follow back separately.
 
 ## 1. Sign in to the correct Cloudflare account
 
@@ -24,7 +44,7 @@ Workers Builds uses its own Cloudflare connection; this API token is only needed
 - Name: `simoouahbi-family-deploy-30d`
 - Expiration: **30 days**
 - Policy: **Allow**, **Account**, select only the account with ID `412129c771d1d128b3aa01c471123005`
-- Permissions: **Workers Scripts: Edit**, **D1: Edit**, and **Workers R2 Storage: Edit**
+- Permissions: **Workers Scripts: Edit** and **D1: Edit**. This service does not use R2.
 - Do not select all accounts. Leave IP filtering unrestricted unless you know the fixed public IP from which Wrangler will run.
 
 The Cloudflare token UI scopes these permissions to the selected account, not to one Worker. Store the token in a password manager and supply it only to Wrangler; never put it in Git, a Pages variable, or chat. If Wrangler reports an access error, confirm `wrangler whoami` and the selected account before changing permissions.
@@ -64,19 +84,20 @@ Copy the resulting `workers.dev` URL. The callback URL is:
 
 ## 4. GitHub OAuth app
 
-The shared OAuth app is registered under **Simoouahbi**. Its public Client ID and callback URL are already set in `wrangler.jsonc`; its Client Secret remains stored as a Cloudflare Worker secret. The same app authenticates the four allowed family accounts: Simoouahbi, NoaOuahbi, ADAMGHALIOUAHBI, and KhadijaChahmoud. Do not create another OAuth app or put the Client Secret in this repository.
+The shared OAuth app is registered under **Simoouahbi**. Its public Client ID and callback URL are already set in `wrangler.jsonc`; its Client Secret remains stored as a Cloudflare Worker secret. It authenticates the ten unique owners listed above. Do not create another OAuth app or put the Client Secret in this repository.
 
 ## 5. Point the Pages builds to the shared Worker
 
 The protected-users frontends default to the shared Worker URL, so `VITE_FAMILY_AUTH_API_URL` is optional. If an override is needed, set it to the Worker URL without a trailing slash. The existing `VITE_API_BASE_URL` remains unchanged for the other site APIs.
 
-## 6. Verify
+## 6. Apply and verify
 
 From the Worker directory:
 
 ```powershell
+wrangler d1 migrations apply simoouahbi-family-auth --remote --config .\wrangler.jsonc
 node --test .\index.test.mjs
 curl.exe -i <WORKER_URL>/healthz
 ```
 
-Open each `/protectedUSERS_root_path_secure/` page and sign in with the intended GitHub account. A signed-out `/api/auth/me` request returning `401` is normal; after sign-in it should return `200`.
+The follow tables are added by migration `0002_social_follows.sql`. A signed-out `/api/auth/me` request returning `401` is normal; after sign-in it should return `200`. The Pages deployment in each listed repository must include the follow widget before that site exposes the feature.

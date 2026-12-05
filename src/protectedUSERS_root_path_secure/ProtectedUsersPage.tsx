@@ -129,13 +129,13 @@ export default function ProtectedUsersPage() {
           <span className="protected-users-icon"><ShieldCheck size={23} /></span>
           <p className="eyebrow">PRIVATE ACCOUNT AREA</p>
           <h1 id="protected-users-title">Protected Users</h1>
-          <p>Sign in with the Simoouahbi GitHub account. Noa and Adam can sign in on their own family sites.</p>
+          <p>Registered repository owners can sign in with GitHub to manage their account and social follow requests.</p>
         </div>
 
         {authNotice && pageState !== 'signed-in' && (
           <p className="protected-users-alert" role="alert">
             {authNotice === 'access_denied' || authNotice === 'not_authorized'
-              ? 'Only the Simoouahbi GitHub account can sign in on this site.'
+              ? 'This GitHub account is not registered for the shared repository service.'
               : 'GitHub sign-in did not complete. Please try again.'}
           </p>
         )}

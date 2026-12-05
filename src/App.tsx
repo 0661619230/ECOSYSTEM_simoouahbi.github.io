@@ -1,3 +1,4 @@
+import SocialFollowWidget from './components/SocialFollowWidget';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { ECO_STORAGE_KEYS, readEcoCookie, setEcoCookie, writeSessionPreference } from './clientStorage';
 import {
@@ -194,6 +195,7 @@ function HomePage() {
           </div>
           <p className="hero-subtitle">A personal space for projects, stories, and future creative work.</p>
           <div className="hero-actions">
+            <SocialFollowWidget />
             <a className="primary-button logo-button" href="/timeline.html"><ThemeModeIcon /> Explore the timeline <ArrowUpRight size={16} /></a>
             <GitHubFollowButton />
             <a className="secondary-button" href="/about.html">About Simoouahbi <ArrowUpRight size={15} /></a>

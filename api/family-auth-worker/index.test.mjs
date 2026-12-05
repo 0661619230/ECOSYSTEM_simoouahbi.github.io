@@ -5,13 +5,33 @@ import { handleRequest, isAllowedGitHubLogin } from './index.mjs';
 const parentPage = 'https://simoouahbi.github.io/protectedUSERS_root_path_secure/';
 const noaPage = 'https://noaouahbi.github.io/protectedUSERS_root_path_secure/';
 const adamPage = 'https://adamghaliouahbi.github.io/protectedUSERS_root_path_secure/';
+const khadijaPage = 'https://khadijachahmoud.github.io/protectedUSERS_root_path_secure/';
 
 class FakeD1 {
   statements = [];
   returnUrl = null;
+  pendingRequestStatus = 'pending';
+  insertedRequest = null;
+  sessionUser;
+
+  constructor(username = 'NoaOuahbi') {
+    this.sessionUser = {
+      expires_at: Date.now() + 60_000,
+      id: 'user-1',
+      github_id: '12345',
+      username,
+      display_name: username === 'NoaOuahbi' ? 'Noa Ouahbi' : username,
+      email: null,
+      avatar_url: null,
+      profile_url: `https://github.com/${username}`,
+      created_at: '2026-12-01T00:00:00.000Z',
+      last_login_at: '2026-12-02T00:00:00.000Z',
+    };
+  }
 
   prepare(query) {
     const statement = {
+      query,
       bind: (...values) => {
         statement.values = values;
         return statement;
@@ -19,31 +39,46 @@ class FakeD1 {
       run: async () => {
         this.statements.push({ query, values: statement.values ?? [] });
         if (query.includes('INSERT INTO oauth_states')) this.returnUrl = statement.values[1];
-        return { success: true };
+        if (query.includes('INSERT OR IGNORE INTO follow_requests')) {
+          this.insertedRequest = { id: statement.values[0] };
+        }
+        return { success: true, meta: { changes: 1 } };
       },
       first: async () => {
+        this.statements.push({ query, values: statement.values ?? [] });
         if (query.includes('SELECT return_url FROM oauth_states')) {
           return this.returnUrl ? { return_url: this.returnUrl } : null;
         }
+        if (query.includes('SELECT id FROM protected_users WHERE lower(username)')) return { id: 'target-1' };
         if (query.includes('SELECT id FROM protected_users')) return { id: 'user-1' };
         if (query.includes('FROM protected_user_sessions s')) {
-          return {
-            expires_at: Date.now() + 60_000,
-            id: 'user-1',
-            github_id: '12345',
-            username: 'NoaOuahbi',
-            display_name: 'Noa Ouahbi',
-            email: null,
-            avatar_url: null,
-            profile_url: 'https://github.com/NoaOuahbi',
-            created_at: '2026-12-01T00:00:00.000Z',
-            last_login_at: '2026-12-02T00:00:00.000Z',
-          };
+          return this.sessionUser;
         }
+        if (query.includes('SELECT status FROM follow_requests')) {
+          return { status: this.pendingRequestStatus };
+        }
+        if (query.includes('SELECT id FROM follow_requests')) {
+          return this.insertedRequest;
+        }
+        if (query.includes('FROM protected_users') && query.includes('lower(username)')) return null;
+        if (query.includes('FROM follows')) return null;
         return { ok: 1 };
+      },
+      all: async () => {
+        this.statements.push({ query, values: statement.values ?? [] });
+        return { results: [] };
       },
     };
     return statement;
+  }
+
+  async batch(statements) {
+    const records = statements.map((statement) => ({
+      query: statement.query,
+      values: statement.values ?? [],
+    }));
+    this.statements.push(...records);
+    return records.map(() => ({ success: true, meta: { changes: 1 } }));
   }
 }
 
@@ -58,15 +93,34 @@ function makeEnv(overrides = {}) {
   };
 }
 
-test('only the four family accounts can sign in to any protected site', () => {
-  const familyLogins = [
+test('all registered repository owners can sign in to every registered site', () => {
+  const siteLogins = [
     'SimoOuahbi',
     'NoaOuahbi',
     'ADAMGHALIOUAHBI',
     'KhadijaChahmoud',
+    'KhadijaDaughter',
+    'KhadijaSon',
+    'ADALIGO',
+    'brandysocialsae',
+    'Marociasong',
+    'simoouahbiGHALINOA',
   ];
-  for (const page of [parentPage, noaPage, adamPage]) {
-    for (const login of familyLogins) {
+  const sitePages = [
+    parentPage,
+    noaPage,
+    adamPage,
+    khadijaPage,
+    'https://khadijadaughter.github.io/protectedUSERS_root_path_secure/',
+    'https://khadijason.github.io/protectedUSERS_root_path_secure/',
+    'https://adaligo.github.io/protectedUSERS_root_path_secure/',
+    'https://brandysocialsae.github.io/protectedUSERS_root_path_secure/',
+    'https://marociasong.github.io/protectedUSERS_root_path_secure/',
+    'https://0661619230.github.io/protectedUSERS_root_path_secure/',
+    'https://simoouahbighalinoa.github.io/protectedUSERS_root_path_secure/',
+  ];
+  for (const page of sitePages) {
+    for (const login of siteLogins) {
       assert.equal(isAllowedGitHubLogin(login, page), true, `${login} should be allowed on ${page}`);
     }
     assert.equal(isAllowedGitHubLogin('unrelated-account', page), false);
@@ -187,12 +241,30 @@ test('a child can sign in as a sibling and the session response is credentialed'
   });
 });
 
-test('CORS allows all three family sites and rejects unrelated origins', async () => {
+test('OAuth can safely return to a registered site homepage', async () => {
+  const env = makeEnv();
+  await handleRequest(new Request(
+    `https://auth.example.workers.dev/auth/github?return_to=${encodeURIComponent('https://khadijadaughter.github.io/')}`,
+  ), env);
+  const insert = env.AUTH_DB.statements.find(({ query }) => query.includes('INSERT INTO oauth_states'));
+
+  assert.equal(insert.values[1], 'https://khadijadaughter.github.io/');
+});
+
+test('CORS allows all registered site clients and rejects unrelated origins', async () => {
   const env = makeEnv();
   for (const origin of [
     'https://simoouahbi.github.io',
     'https://noaouahbi.github.io',
     'https://adamghaliouahbi.github.io',
+    'https://khadijachahmoud.github.io',
+    'https://khadijadaughter.github.io',
+    'https://khadijason.github.io',
+    'https://adaligo.github.io',
+    'https://brandysocialsae.github.io',
+    'https://marociasong.github.io',
+    'https://0661619230.github.io',
+    'https://simoouahbighalinoa.github.io',
   ]) {
     const response = await handleRequest(new Request('https://auth.example.workers.dev/api/auth/me', {
       method: 'OPTIONS',
@@ -208,6 +280,125 @@ test('CORS allows all three family sites and rejects unrelated origins', async (
   }), env);
   assert.equal(rejected.status, 403);
   assert.equal(rejected.headers.get('Access-Control-Allow-Origin'), null);
+});
+
+test('every Pages origin resolves to its own GitHub repository owner', async () => {
+  const siteOwners = [
+    ['https://0661619230.github.io', 'simoouahbiGHALINOA'],
+    ['https://adaligo.github.io', 'ADALIGO'],
+    ['https://adamghaliouahbi.github.io', 'ADAMGHALIOUAHBI'],
+    ['https://brandysocialsae.github.io', 'brandysocialsae'],
+    ['https://khadijachahmoud.github.io', 'KhadijaChahmoud'],
+    ['https://khadijadaughter.github.io', 'KhadijaDaughter'],
+    ['https://khadijason.github.io', 'khadijaSon'],
+    ['https://marociasong.github.io', 'Marociasong'],
+    ['https://noaouahbi.github.io', 'NoaOuahbi'],
+    ['https://simoouahbi.github.io', 'simoouahbi'],
+    ['https://simoouahbighalinoa.github.io', 'simoouahbiGHALINOA'],
+  ];
+
+  for (const [origin, expectedLogin] of siteOwners) {
+    const response = await handleRequest(new Request('https://auth.example.workers.dev/api/social/overview', {
+      headers: { Origin: origin },
+    }), makeEnv({ AUTH_DB: new FakeD1() }));
+    const payload = await response.json();
+
+    assert.equal(response.status, 200, origin);
+    assert.equal(payload.target.login, expectedLogin, origin);
+  }
+});
+
+test('a follow request is tied to the target site origin and deduplicated', async () => {
+  const env = makeEnv({ AUTH_DB: new FakeD1() });
+  const response = await handleRequest(new Request('https://auth.example.workers.dev/api/social/requests', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://khadijachahmoud.github.io',
+      Cookie: 'simo_family_session=test-session',
+    },
+  }), env);
+  const payload = await response.json();
+  const savedRequest = env.AUTH_DB.statements.find(({ query }) => query.includes('INSERT OR IGNORE INTO follow_requests'));
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.relation, 'pending');
+  assert.equal(savedRequest.values[2], 'khadijachahmoud');
+});
+
+test('social overview identifies the site owner and keeps request inbox owner-only', async () => {
+  const ownerEnv = makeEnv({ AUTH_DB: new FakeD1('KhadijaChahmoud') });
+  const ownerResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/social/overview', {
+    headers: {
+      Origin: 'https://khadijachahmoud.github.io',
+      Cookie: 'simo_family_session=test-session',
+    },
+  }), ownerEnv);
+  const ownerOverview = await ownerResponse.json();
+
+  assert.equal(ownerResponse.status, 200);
+  assert.equal(ownerOverview.target.login, 'KhadijaChahmoud');
+  assert.equal(ownerOverview.relation, 'self');
+  assert.equal(ownerOverview.incomingRequests.length, 0);
+
+  const visitorResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/social/overview', {
+    headers: { Origin: 'https://khadijachahmoud.github.io' },
+  }), makeEnv({ AUTH_DB: new FakeD1() }));
+  const visitorOverview = await visitorResponse.json();
+  assert.equal(visitorResponse.status, 200);
+  assert.equal(visitorOverview.viewer, null);
+  assert.deepEqual(visitorOverview.incomingRequests, []);
+});
+
+test('users cannot follow their own site or send requests without a session', async () => {
+  const selfResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/social/requests', {
+    method: 'POST',
+    headers: {
+      Origin: 'https://simoouahbi.github.io',
+      Cookie: 'simo_family_session=test-session',
+    },
+  }), makeEnv({ AUTH_DB: new FakeD1('simoouahbi') }));
+  assert.equal(selfResponse.status, 409);
+
+  const signedOutResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/social/requests', {
+    method: 'POST',
+    headers: { Origin: 'https://khadijachahmoud.github.io' },
+  }), makeEnv({ AUTH_DB: new FakeD1() }));
+  assert.equal(signedOutResponse.status, 401);
+});
+
+test('only the target site owner can accept or decline a follow request', async () => {
+  const deniedEnv = makeEnv({ AUTH_DB: new FakeD1('NoaOuahbi') });
+  const denied = await handleRequest(new Request(
+    'https://auth.example.workers.dev/api/social/requests/123e4567-e89b-12d3-a456-426614174000/respond',
+    {
+      method: 'POST',
+      headers: {
+        Origin: 'https://khadijachahmoud.github.io',
+        Cookie: 'simo_family_session=test-session',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'accept' }),
+    },
+  ), deniedEnv);
+  assert.equal(denied.status, 403);
+  assert.equal(deniedEnv.AUTH_DB.statements.some(({ query }) => query.includes('UPDATE follow_requests')), false);
+
+  const ownerEnv = makeEnv({ AUTH_DB: new FakeD1('KhadijaChahmoud') });
+  const accepted = await handleRequest(new Request(
+    'https://auth.example.workers.dev/api/social/requests/123e4567-e89b-12d3-a456-426614174000/respond',
+    {
+      method: 'POST',
+      headers: {
+        Origin: 'https://khadijachahmoud.github.io',
+        Cookie: 'simo_family_session=test-session',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ action: 'accept' }),
+    },
+  ), ownerEnv);
+  assert.equal(accepted.status, 200);
+  assert.deepEqual(await accepted.json(), { status: 'accepted' });
+  assert.equal(ownerEnv.AUTH_DB.statements.some(({ query }) => query.includes('INSERT OR IGNORE INTO follows')), true);
 });
 
 test('health endpoint checks the D1 binding', async () => {
