@@ -18,6 +18,13 @@
 .social-follow-counts strong { color: var(--text); }
 .social-follow-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 0.8rem; }
 .social-follow-controls > p, .social-follow-self, .social-follow-refreshing { margin: 0; color: var(--muted); font-size: 0.82rem; }
+.social-follow-pending-note { margin: 0.6rem 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.5; }
+.social-follow-incoming-alert { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; margin-top: 0.8rem; padding: 0.75rem; border: 1px solid var(--accent); border-radius: 0.7rem; background: var(--bg-raised); color: var(--text); font-size: 0.8rem; }
+.social-follow-incoming-alert > div { display: grid; gap: 0.2rem; }
+.social-follow-incoming-alert strong { color: var(--accent); }
+.social-follow-incoming-alert span { color: var(--muted); }
+.social-follow-incoming-alert a { color: var(--accent); font-weight: 700; text-decoration: none; }
+.social-follow-incoming-alert a:hover { text-decoration: underline; }
 .social-follow-widget .primary-button, .social-follow-widget .secondary-button { cursor: pointer; }
 .social-follow-widget button:disabled { cursor: wait; opacity: 0.7; }
 .social-follow-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; margin-top: 1rem; }
@@ -32,6 +39,7 @@
 .social-follow-list li small { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .social-follow-empty { margin: 0; color: var(--muted); font-size: 0.78rem; }
 .social-follow-requests { grid-column: 1 / -1; }
+.social-follow-request-help { margin: 0 0 0.6rem; color: var(--muted); font-size: 0.75rem; line-height: 1.45; }
 .social-follow-list .social-follow-request { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem; }
 .social-follow-request-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .social-follow-request-actions .primary-button, .social-follow-request-actions .secondary-button { min-height: 2.2rem; padding: 0.4rem 0.65rem; font-size: 0.75rem; }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import './SocialFollowWidget.css';
 
 const API_BASE = 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev';
+const REQUEST_REFRESH_INTERVAL_MS = 30_000;
 const NETWORK_SITES = [
   { login: 'ADALIGO', label: 'ADALIGO', url: 'https://adaligo.github.io/' },
   { login: 'ADAMGHALIOUAHBI', label: 'Adam Ghaliouahbi', url: 'https://adamghaliouahbi.github.io/' },
@@ -81,9 +82,13 @@ export default function SocialFollowWidget() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const isOwner = Boolean(
+    overview?.viewer?.username
+    && overview.target.login.toLowerCase() === overview.viewer.username.toLowerCase(),
+  );
 
-  const refreshOverview = useCallback(async () => {
-    setLoading(true);
+  const refreshOverview = useCallback(async (showLoading = true) => {
+    if (showLoading) setLoading(true);
     setError('');
     try {
       const response = await fetch(`${API_BASE}/api/social/overview`, {
@@ -94,13 +99,26 @@ export default function SocialFollowWidget() {
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unable to load follow information.');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void refreshOverview();
   }, [refreshOverview]);
+
+  useEffect(() => {
+    if (!isOwner) return;
+    const refreshOwnerInbox = () => {
+      if (document.visibilityState === 'visible') void refreshOverview(false);
+    };
+    const intervalId = window.setInterval(refreshOwnerInbox, REQUEST_REFRESH_INTERVAL_MS);
+    document.addEventListener('visibilitychange', refreshOwnerInbox);
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', refreshOwnerInbox);
+    };
+  }, [isOwner, refreshOverview]);
 
   const runAction = async (url: string, init: RequestInit, successMessage: string) => {
     setBusy(true);
@@ -124,10 +142,6 @@ export default function SocialFollowWidget() {
   };
 
   const loginUrl = `${API_BASE}/auth/github?return_to=${encodeURIComponent(`${window.location.origin}${window.location.pathname}`)}`;
-  const isOwner = Boolean(
-    overview?.viewer?.username
-    && overview.target.login.toLowerCase() === overview.viewer.username.toLowerCase(),
-  );
   const sitesToBrowse = NETWORK_SITES.filter((site) =>
     site.login.toLowerCase() !== overview?.target.login.toLowerCase()
     && site.login.toLowerCase() !== overview?.viewer?.username.toLowerCase(),
@@ -186,13 +200,29 @@ export default function SocialFollowWidget() {
       )}
       {notice && <p className="social-follow-notice" role="status">{notice}</p>}
 
+      {overview && isOwner && overview.incomingRequests.length > 0 && (
+        <div className="social-follow-incoming-alert" role="status" aria-live="polite">
+          <div>
+            <strong>{overview.incomingRequests.length} follow request{overview.incomingRequests.length === 1 ? '' : 's'} waiting</strong>
+            <span>Accept to add a follower, or decline to dismiss the request.</span>
+          </div>
+          <a href="#social-follow-requests">Review requests</a>
+        </div>
+      )}
+      {overview?.relation === 'pending' && (
+        <p className="social-follow-pending-note" role="status">
+          Your request is waiting for @{overview.target.login}. You will appear in Following after the owner accepts; cancel above to withdraw it.
+        </p>
+      )}
+
       {overview && (
         <div className="social-follow-details">
           <PersonList title="Followers" people={overview.followers} />
           <PersonList title="Following" people={overview.following} />
           {isOwner && (
-            <section className="social-follow-list social-follow-requests" aria-label="Incoming follow requests">
+            <section id="social-follow-requests" className="social-follow-list social-follow-requests" aria-label="Incoming follow requests">
               <h4>Incoming requests <span>{overview.incomingRequests.length}</span></h4>
+              <p className="social-follow-request-help">Accept a request to add the person as a follower. Declining removes it from this inbox.</p>
               {overview.incomingRequests.length === 0 ? (
                 <p className="social-follow-empty">No pending requests.</p>
               ) : (
