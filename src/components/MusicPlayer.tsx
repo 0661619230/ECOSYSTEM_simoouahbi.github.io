@@ -249,7 +249,7 @@ function ConfiguredMusicPlayer() {
   const syncOwnerRef = useRef<string | null>(null);
   const playFromSyncRef = useRef<() => void>(() => {});
   const [useNativePlayback, setUseNativePlayback] = useState(false);
-  const [isShuffleEnabled, setIsShuffleEnabled] = useState(false);
+  const [isShuffleEnabled, setIsShuffleEnabled] = useState(() => readEcoCookie(ECO_STORAGE_KEYS.cookieMusicShuffle) === 'true');
   const [isOpen, setIsOpen] = useState(false);
   const [activeLibraryTab, setActiveLibraryTab] = useState<'playlist' | 'add' | 'share'>('playlist');
   const [showMusicTutorial, setShowMusicTutorial] = useState(false);
@@ -1199,7 +1199,11 @@ function ConfiguredMusicPlayer() {
         <button type="button" className="play-button" aria-label={isPlaying ? 'Pause music' : needsResume ? 'Resume music' : 'Play music'} title={isPlaying ? 'Pause' : needsResume ? 'Resume' : 'Play'} disabled={!activeTrack} onClick={togglePlayback}>{isPlaying ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}</button>
         <button type="button" className="player-icon" aria-label="Stop music" title="Stop" disabled={!activeTrack} onClick={stopPlayback}><Square size={14} fill="currentColor" /></button>
         <button type="button" className="player-icon" aria-label="Next track" title="Next track" disabled={tracks.length < 2} onClick={() => selectNextTrack(Boolean(audio.current && !audio.current.paused))}><SkipForward size={16} /></button>
-        <button type="button" className="player-icon shuffle-toggle" aria-label="Shuffle tracks" title="Shuffle tracks" aria-pressed={isShuffleEnabled} disabled={tracks.length < 2} onClick={() => setIsShuffleEnabled((enabled) => !enabled)}><Shuffle size={16} /></button>
+        <button type="button" className="player-icon shuffle-toggle" aria-label="Shuffle tracks" title="Shuffle tracks" aria-pressed={isShuffleEnabled} disabled={tracks.length < 2} onClick={() => {
+          const nextEnabled = !isShuffleEnabled;
+          setIsShuffleEnabled(nextEnabled);
+          setEcoCookie(ECO_STORAGE_KEYS.cookieMusicShuffle, String(nextEnabled), 180);
+        }}><Shuffle size={16} /></button>
       </div>
       <div className="volume-control">
         <button type="button" className="player-icon" aria-label={isMuted ? 'Unmute all paired players' : 'Mute all paired players'} title={isMuted ? 'Unmute all paired players' : 'Mute all paired players'} onClick={toggleMute}>
