@@ -2,7 +2,7 @@
 
 This Cloudflare Worker provides GitHub sign-in and the shared follow-request service for the separate GitHub Pages repositories below. Do not deploy it with the repository-root `wrangler.jsonc`; that file belongs to the existing music-sync Worker.
 
-Each site origin is mapped to its repository owner's GitHub account. All registered network owners can sign in on the listed network sites; Simo's parent site remains private to `simoouahbi`. Follow requests always target the owner mapped to the request's `Origin`, and only that owner can accept or decline a request.
+Each site origin is mapped to its repository owner's GitHub account. All registered network owners can sign in on every listed site. Follow requests always target the owner mapped to the request's `Origin`, and only that owner can accept or decline a request.
 
 | Site | Owner | Allowed sign-ins |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ Each site origin is mapped to its repository owner's GitHub account. All registe
 | `KhadijaSon.github.io` | `khadijaSon` | All registered owners |
 | `Marociasong.github.io` | `Marociasong` | All registered owners |
 | `noaouahbi.github.io` | `NoaOuahbi` | All registered owners |
-| `simoouahbi.github.io` | `simoouahbi` | `simoouahbi` only |
+| `simoouahbi.github.io` | `simoouahbi` | All registered owners |
 | `simoouahbiGHALINOA.github.io` | `simoouahbiGHALINOA` | All registered owners |
 
 The social API is:

@@ -93,7 +93,7 @@ function makeEnv(overrides = {}) {
   };
 }
 
-test('all registered owners can sign in to network sites while Simo stays private', () => {
+test('all registered owners can sign in to every network site', () => {
   const siteLogins = [
     'SimoOuahbi',
     'NoaOuahbi',
@@ -119,13 +119,11 @@ test('all registered owners can sign in to network sites while Simo stays privat
     'https://simoouahbighalinoa.github.io/0661619230.github.io/protectedUSERS_root_path_secure/',
     'https://simoouahbighalinoa.github.io/protectedUSERS_root_path_secure/',
   ];
-  const allowedLoginsByPage = new Map([[parentPage, ['simoouahbi']]]);
   for (const page of sitePages) {
-    const allowedLogins = allowedLoginsByPage.get(page) ?? siteLogins;
     for (const login of siteLogins) {
       assert.equal(
         isAllowedGitHubLogin(login, page),
-        allowedLogins.some((allowedLogin) => allowedLogin.toLowerCase() === login.toLowerCase()),
+        true,
         `${login} should have the correct access on ${page}`,
       );
     }
@@ -153,6 +151,28 @@ test('a registered site owner can send a follow request to Noa', async () => {
   assert.equal(response.status, 201);
   assert.equal(payload.relation, 'pending');
   assert.equal(savedRequest.values[2], 'noaouahbi');
+});
+
+test('a registered site owner can send a follow request to Simo', async () => {
+  const env = makeEnv({ AUTH_DB: new FakeD1('KhadijaChahmoud') });
+  const response = await handleRequest(new Request(
+    'https://auth.example.workers.dev/api/social/requests',
+    {
+      method: 'POST',
+      headers: {
+        Origin: 'https://simoouahbi.github.io',
+        Cookie: 'simo_family_session=test-session',
+      },
+    },
+  ), env);
+  const payload = await response.json();
+  const savedRequest = env.AUTH_DB.statements.find(({ query }) =>
+    query.includes('INSERT OR IGNORE INTO follow_requests'),
+  );
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.relation, 'pending');
+  assert.equal(savedRequest.values[2], 'simoouahbi');
 });
 
 test('OAuth start saves the requested child return URL and sets a secure state cookie', async () => {
@@ -268,13 +288,14 @@ test('a child can sign in as a sibling and the session response is credentialed'
     lastLoginAt: '2026-12-02T00:00:00.000Z',
   });
 
-  const disallowedSiteResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/auth/me', {
+  const parentSiteResponse = await handleRequest(new Request('https://auth.example.workers.dev/api/auth/me', {
     headers: {
       Cookie: `simo_family_session=${sessionToken}`,
       Origin: 'https://simoouahbi.github.io',
     },
   }), env);
-  assert.equal(disallowedSiteResponse.status, 401);
+  assert.equal(parentSiteResponse.status, 200);
+  assert.equal((await parentSiteResponse.json()).user.username, 'NoaOuahbi');
 });
 
 test('OAuth can safely return to a registered site homepage', async () => {

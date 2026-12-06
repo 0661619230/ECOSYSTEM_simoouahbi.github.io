@@ -23,12 +23,7 @@ const SOCIAL_GITHUB_LOGINS = new Set(
   Array.from(SITE_OWNER_BY_ORIGIN.values(), (login) => login.toLowerCase()),
 );
 const ALLOWED_GITHUB_LOGINS_BY_ORIGIN = new Map(
-  Array.from(SITE_OWNER_BY_ORIGIN.keys(), (origin) => [
-    origin,
-    origin === PARENT_ORIGIN
-      ? new Set(['simoouahbi'])
-      : SOCIAL_GITHUB_LOGINS,
-  ]),
+  Array.from(SITE_OWNER_BY_ORIGIN.keys(), (origin) => [origin, SOCIAL_GITHUB_LOGINS]),
 );
 const SAFE_RETURN_PATHS = new Set(['/', PROTECTED_USERS_PATH]);
 
