@@ -7,3 +7,4 @@ export const readSessionPreference = preferences.readSessionPreference;
 export const writeSessionPreference = preferences.writeSessionPreference;
 export const setEcoCookie = preferences.setCookie;
 export const readEcoCookie = preferences.readCookie;
+export const readEcoIntegerCookie = preferences.readIntegerCookie;
