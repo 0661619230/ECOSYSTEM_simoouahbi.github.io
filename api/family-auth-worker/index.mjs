@@ -22,15 +22,12 @@ const SITE_OWNER_BY_ORIGIN = new Map([
 const SOCIAL_GITHUB_LOGINS = new Set(
   Array.from(SITE_OWNER_BY_ORIGIN.values(), (login) => login.toLowerCase()),
 );
-const FAMILY_GITHUB_LOGINS = new Set(['simoouahbi', 'noaouahbi', 'adamghaliouahbi']);
 const ALLOWED_GITHUB_LOGINS_BY_ORIGIN = new Map(
   Array.from(SITE_OWNER_BY_ORIGIN.keys(), (origin) => [
     origin,
     origin === PARENT_ORIGIN
       ? new Set(['simoouahbi'])
-      : [NOA_ORIGIN, ADAM_ORIGIN].includes(origin)
-        ? FAMILY_GITHUB_LOGINS
-        : SOCIAL_GITHUB_LOGINS,
+      : SOCIAL_GITHUB_LOGINS,
   ]),
 );
 const SAFE_RETURN_PATHS = new Set(['/', PROTECTED_USERS_PATH]);

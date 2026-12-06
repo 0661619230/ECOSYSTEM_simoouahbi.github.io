@@ -93,7 +93,7 @@ function makeEnv(overrides = {}) {
   };
 }
 
-test('sign-in permissions are restricted per site for Simo, Noa, and Adam', () => {
+test('all registered owners can sign in to network sites while Simo stays private', () => {
   const siteLogins = [
     'SimoOuahbi',
     'NoaOuahbi',
@@ -119,11 +119,7 @@ test('sign-in permissions are restricted per site for Simo, Noa, and Adam', () =
     'https://simoouahbighalinoa.github.io/0661619230.github.io/protectedUSERS_root_path_secure/',
     'https://simoouahbighalinoa.github.io/protectedUSERS_root_path_secure/',
   ];
-  const allowedLoginsByPage = new Map([
-    [parentPage, ['simoouahbi']],
-    [noaPage, ['simoouahbi', 'NoaOuahbi', 'ADAMGHALIOUAHBI']],
-    [adamPage, ['simoouahbi', 'NoaOuahbi', 'ADAMGHALIOUAHBI']],
-  ]);
+  const allowedLoginsByPage = new Map([[parentPage, ['simoouahbi']]]);
   for (const page of sitePages) {
     const allowedLogins = allowedLoginsByPage.get(page) ?? siteLogins;
     for (const login of siteLogins) {
@@ -135,6 +131,28 @@ test('sign-in permissions are restricted per site for Simo, Noa, and Adam', () =
     }
     assert.equal(isAllowedGitHubLogin('unrelated-account', page), false);
   }
+});
+
+test('a registered site owner can send a follow request to Noa', async () => {
+  const env = makeEnv({ AUTH_DB: new FakeD1('khadijaSon') });
+  const response = await handleRequest(new Request(
+    'https://auth.example.workers.dev/api/social/requests',
+    {
+      method: 'POST',
+      headers: {
+        Origin: 'https://noaouahbi.github.io',
+        Cookie: 'simo_family_session=test-session',
+      },
+    },
+  ), env);
+  const payload = await response.json();
+  const savedRequest = env.AUTH_DB.statements.find(({ query }) =>
+    query.includes('INSERT OR IGNORE INTO follow_requests'),
+  );
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.relation, 'pending');
+  assert.equal(savedRequest.values[2], 'noaouahbi');
 });
 
 test('OAuth start saves the requested child return URL and sets a secure state cookie', async () => {
