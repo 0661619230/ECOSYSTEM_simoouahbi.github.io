@@ -2,20 +2,20 @@
 
 This Cloudflare Worker provides GitHub sign-in and the shared follow-request service for the separate GitHub Pages repositories below. Do not deploy it with the repository-root `wrangler.jsonc`; that file belongs to the existing music-sync Worker.
 
-Each site origin is mapped to its repository owner's GitHub account. Sign-in permissions are site-specific: Simo's site is private to `simoouahbi`, while Noa's and Adam's sites allow those three family accounts. Other listed sites retain the existing registered-owner sign-in policy. Follow requests always target the owner mapped to the request's `Origin`, and only that owner can accept or decline a request.
+Each site origin is mapped to its repository owner's GitHub account. All registered network owners can sign in on every listed site. Follow requests always target the owner mapped to the request's `Origin`, and only that owner can accept or decline a request.
 
 | Site | Owner | Allowed sign-ins |
 | --- | --- | --- |
 | `https://simoouahbighalinoa.github.io/0661619230.github.io/` | `simoouahbiGHALINOA` | All registered owners |
 | `ADALIGO.github.io` | `ADALIGO` | All registered owners |
-| `adamghaliouahbi.github.io` | `ADAMGHALIOUAHBI` | `simoouahbi`, `NoaOuahbi`, `ADAMGHALIOUAHBI` |
+| `adamghaliouahbi.github.io` | `ADAMGHALIOUAHBI` | All registered owners |
 | `brandysocialsae.github.io` | `brandysocialsae` | All registered owners |
 | `KhadijaChahmoud.github.io` | `KhadijaChahmoud` | All registered owners |
 | `KhadijaDaughter.github.io` | `KhadijaDaughter` | All registered owners |
 | `KhadijaSon.github.io` | `khadijaSon` | All registered owners |
 | `Marociasong.github.io` | `Marociasong` | All registered owners |
-| `noaouahbi.github.io` | `NoaOuahbi` | `simoouahbi`, `NoaOuahbi`, `ADAMGHALIOUAHBI` |
-| `simoouahbi.github.io` | `simoouahbi` | `simoouahbi` only |
+| `noaouahbi.github.io` | `NoaOuahbi` | All registered owners |
+| `simoouahbi.github.io` | `simoouahbi` | All registered owners |
 | `simoouahbiGHALINOA.github.io` | `simoouahbiGHALINOA` | All registered owners |
 
 The social API is:

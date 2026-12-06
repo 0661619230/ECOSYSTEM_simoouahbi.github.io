@@ -27,6 +27,19 @@
       "new_sqlite_classes": ["MusicRoom"]
     }
   ],
+  "previews": {
+    "vars": {
+      "ALLOWED_ORIGINS": "https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io"
+    },
+    "durable_objects": {
+      "bindings": [
+        {
+          "name": "MUSIC_ROOMS",
+          "class_name": "MusicRoom"
+        }
+      ]
+    }
+  },
   "vars": {
     "ALLOWED_ORIGINS": "https://simoouahbi.github.io,https://noaouahbi.github.io,https://adamghaliouahbi.github.io"
   }
