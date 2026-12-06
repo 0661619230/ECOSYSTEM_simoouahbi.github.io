@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Music2, Pause, Play, Plus, Share2, Shuffle, SkipBack, SkipForward, Square, Trash2, Upload, Volume2, VolumeX, X } from 'lucide-react';
+import { ECO_STORAGE_KEYS, readEcoCookie, readEcoIntegerCookie, setEcoCookie } from '../clientStorage';
 import { PUBLIC_PLAYLIST } from '../music/playlist';
 import { addDeviceTracks, chooseAudioFiles, readDeviceTracks, removeDeviceTrack, type StoredDeviceTrack } from '../music/library';
 import {
@@ -213,8 +214,8 @@ function ConfiguredMusicPlayer() {
   const [recordLogoColor, setRecordLogoColor] = useState<RecordLogoColor>(() => readRecordLogoColor(DEFAULT_RECORD_LOGO_COLOR));
   const [isReady, setIsReady] = useState(false);
   const [needsResume, setNeedsResume] = useState(false);
-  const [volumePercent, setVolumePercent] = useState(100);
-  const [isMuted, setIsMuted] = useState(false);
+  const [volumePercent, setVolumePercent] = useState(() => readEcoIntegerCookie(ECO_STORAGE_KEYS.cookieMusicVolume, 0, 200) ?? 100);
+  const [isMuted, setIsMuted] = useState(() => readEcoCookie(ECO_STORAGE_KEYS.cookieMusicMuted) === 'true');
   const [syncPairing, setSyncPairing] = useState<MusicSyncPairing | null>(readMusicSyncCode);
   const [pendingPairing, setPendingPairing] = useState<MusicSyncPairing | null>(null);
   const [syncCodeInput, setSyncCodeInput] = useState('');
@@ -357,6 +358,7 @@ function ConfiguredMusicPlayer() {
   useEffect(() => {
     if (enhancementSupported || volumePercent <= 100) return;
     setVolumePercent(100);
+    setEcoCookie(ECO_STORAGE_KEYS.cookieMusicVolume, '100', 180);
     if (audio.current) audio.current.volume = 1;
   }, [enhancementSupported, volumePercent]);
 
@@ -1017,6 +1019,7 @@ function ConfiguredMusicPlayer() {
   const toggleMute = () => {
     const muted = !isMuted;
     setIsMuted(muted);
+    setEcoCookie(ECO_STORAGE_KEYS.cookieMusicMuted, String(muted), 180);
     if (audio.current) audio.current.muted = muted;
     if (syncConnection.current) sendSyncCommand({ type: muted ? 'mute' : 'unmute' });
   };
@@ -1213,6 +1216,7 @@ function ConfiguredMusicPlayer() {
             const nextPercent = Number(event.currentTarget.value);
             const boost = Math.max(0, Math.min(1, (nextPercent - 100) / 100));
             setVolumePercent(nextPercent);
+            setEcoCookie(ECO_STORAGE_KEYS.cookieMusicVolume, String(nextPercent), 180);
             if (audio.current) audio.current.volume = Math.min(nextPercent, 100) / 100;
             if (nextPercent > 100 && enhancementSupported && useNativePlayback) switchToEnhancedPlayback();
             else if (nextPercent > 100 && audioProcessingEnabled) enableAudioEnhancement(1 + boost * 9, boost * 18);
