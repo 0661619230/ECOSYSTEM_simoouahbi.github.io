@@ -1,6 +1,10 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-const BADGES_API_URL = 'https://0661619230.com/api/public/client-badges';
+const BADGES_API_BASE_URL = (
+  import.meta.env.VITE_FAMILY_AUTH_API_URL?.trim()
+  || 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev'
+).replace(/\/+$/, '');
+const BADGES_API_URL = `${BADGES_API_BASE_URL}/api/public/client-badges`;
 
 type GitHubProfileState = 'confirmed' | 'not-found' | 'unknown';
 type OrganizationState = 'verified' | 'unknown';
