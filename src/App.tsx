@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import SocialFollowWidget from './components/SocialFollowWidget';
 import { EcoPreferencesPanel } from '@eco/browser-preferences/react';
 import { ECO_STORAGE_KEYS, readEcoCookie, setEcoCookie, writeSessionPreference } from './clientStorage';
 import {
@@ -202,6 +203,7 @@ function HomePage() {
             <a className="secondary-button hero-cta" href="/about.html"><Info size={16} /> About <ArrowUpRight size={15} /></a>
             <a className="secondary-button hero-cta" href="/music.html"><AudioLines size={16} /> Music <ArrowUpRight size={15} /></a>
           </div>
+          <SocialFollowWidget />
           <p className="hero-caption">Personal portfolio · creative projects · stories in progress</p>
         </div>
       </section>

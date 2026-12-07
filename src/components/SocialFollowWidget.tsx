@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
 import './SocialFollowWidget.css';
+import {
+  AccountBadges,
+  ClientAccountBadgesProvider,
+  getAccountAvatarUrl,
+  useClientAccountBadges,
+} from './ClientAccountBadges';
 
-const API_BASE = 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev';
+export const FAMILY_AUTH_API_BASE_URL = (
+  import.meta.env.VITE_FAMILY_AUTH_API_URL?.trim()
+  || 'https://simoouahbi-family-auth.simoouahbi-412.workers.dev'
+).replace(/\/+$/, '');
+
+const API_BASE = FAMILY_AUTH_API_BASE_URL;
 const REQUEST_REFRESH_INTERVAL_MS = 30_000;
 const NETWORK_SITES = [
   { login: 'ADALIGO', label: 'ADALIGO', url: 'https://adaligo.github.io/' },
@@ -15,6 +26,26 @@ const NETWORK_SITES = [
   { login: 'simoouahbi', label: 'Simoouahbi', url: 'https://simoouahbi.github.io/' },
   { login: 'simoouahbiGHALINOA', label: 'Simoouahbi GHALINOA', url: 'https://simoouahbighalinoa.github.io/' },
 ];
+const ORGANIZATION_PROJECT_OWNER_BY_REPO: Record<string, string> = {
+  'ecosystem_adaligo.github.io': 'ADALIGO',
+  'ecosystem_adamghaliouahbi.github.io': 'ADAMGHALIOUAHBI',
+  'ecosystem_brandysocialsae.github.io': 'brandysocialsae',
+  'ecosystem_khadijachahmoud.github.io': 'KhadijaChahmoud',
+  'ecosystem_khadijadaughter.github.io': 'KhadijaDaughter',
+  'ecosystem_khadijason.github.io': 'KhadijaSon',
+  'ecosystem_marociasong.github.io': 'Marociasong',
+  'ecosystem_noaouahbi.github.io': 'NoaOuahbi',
+  'ecosystem_simoouahbi.github.io': 'simoouahbi',
+  'ecosystem_simoouahbighalinoa.github.io': 'simoouahbiGHALINOA',
+  'ecosystem_simoouahbighalinoa_0661619230.github.io': 'simoouahbiGHALINOA',
+};
+
+function getClientSiteHeaders(): Record<string, string> {
+  if (window.location.hostname.toLowerCase() !== '0661619230.github.io') return {};
+  const projectRepo = window.location.pathname.split('/').filter(Boolean)[0]?.toLowerCase();
+  const owner = projectRepo ? ORGANIZATION_PROJECT_OWNER_BY_REPO[projectRepo] : undefined;
+  return owner ? { 'X-Client-Site': owner } : {};
+}
 
 type Person = {
   username: string;
@@ -53,7 +84,17 @@ async function responseError(response: Response): Promise<Error> {
   return new Error(detail || `Request failed (${response.status}).`);
 }
 
-function PersonList({ title, people }: { title: string; people: Person[] }) {
+function PersonList({
+  title,
+  people,
+  badgesByUsername,
+  badgeLoading,
+}: {
+  title: string;
+  people: Person[];
+  badgesByUsername: ReturnType<typeof useClientAccountBadges>['badgesByUsername'];
+  badgeLoading: boolean;
+}) {
   return (
     <section className="social-follow-list" aria-label={title}>
       <h4>{title} <span>{people.length}</span></h4>
@@ -63,11 +104,25 @@ function PersonList({ title, people }: { title: string; people: Person[] }) {
         <ul>
           {people.map((person) => (
             <li key={person.username}>
-              <a href={person.profileUrl} target="_blank" rel="noreferrer">
-                <img src={person.avatarUrl} alt="" loading="lazy" />
-                <span>{person.displayName || person.username}</span>
-                <small>@{person.username}</small>
-              </a>
+              <div className="social-follow-person">
+                <a href={person.profileUrl} target="_blank" rel="noreferrer">
+                  <img
+                    src={getAccountAvatarUrl(
+                      badgesByUsername.get(person.username.toLowerCase()),
+                      person.avatarUrl,
+                      person.username,
+                    )}
+                    alt=""
+                    loading="lazy"
+                  />
+                  <span>{person.displayName || person.username}</span>
+                </a>
+                <AccountBadges
+                  username={person.username}
+                  account={badgesByUsername.get(person.username.toLowerCase())}
+                  loading={badgeLoading}
+                />
+              </div>
             </li>
           ))}
         </ul>
@@ -77,6 +132,15 @@ function PersonList({ title, people }: { title: string; people: Person[] }) {
 }
 
 export default function SocialFollowWidget() {
+  return (
+    <ClientAccountBadgesProvider>
+      <SocialFollowWidgetContent />
+    </ClientAccountBadgesProvider>
+  );
+}
+
+function SocialFollowWidgetContent() {
+  const { badgesByUsername, loading: badgeLoading, error: badgeError } = useClientAccountBadges();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -93,6 +157,7 @@ export default function SocialFollowWidget() {
     try {
       const response = await fetch(`${API_BASE}/api/social/overview`, {
         credentials: 'include',
+        headers: getClientSiteHeaders(),
       });
       if (!response.ok) throw await responseError(response);
       setOverview(await response.json() as Overview);
@@ -125,7 +190,11 @@ export default function SocialFollowWidget() {
     setError('');
     setNotice('');
     try {
-      const response = await fetch(`${API_BASE}${url}`, { ...init, credentials: 'include' });
+      const headers = new Headers(init.headers);
+      for (const [name, value] of Object.entries(getClientSiteHeaders())) {
+        headers.set(name, value);
+      }
+      const response = await fetch(`${API_BASE}${url}`, { ...init, headers, credentials: 'include' });
       if (response.status === 409) {
         await refreshOverview();
         setNotice('This follow request is already pending or your relationship has changed. Your status was refreshed.');
@@ -168,6 +237,31 @@ export default function SocialFollowWidget() {
           </div>
         )}
       </div>
+      {overview && (
+        <div className="social-follow-owner">
+          <img
+            src={getAccountAvatarUrl(
+              badgesByUsername.get(overview.target.login.toLowerCase()),
+              overview.target.avatarUrl,
+              overview.target.login,
+            )}
+            alt=""
+            loading="lazy"
+          />
+          <div>
+            <a href={`https://github.com/${encodeURIComponent(overview.target.login)}`} target="_blank" rel="noreferrer">
+              {overview.target.displayName || overview.target.login}
+            </a>
+            <AccountBadges
+              username={overview.target.login}
+              account={badgesByUsername.get(overview.target.login.toLowerCase())}
+              loading={badgeLoading}
+            />
+          </div>
+        </div>
+      )}
+      {badgeLoading && <p className="social-follow-badge-status" role="status">Checking account badges…</p>}
+      {badgeError && <p className="social-follow-badge-error" role="status">Account badges unavailable: {badgeError}</p>}
 
       <div className="social-follow-controls">
         {loading && !overview ? (
@@ -217,8 +311,18 @@ export default function SocialFollowWidget() {
 
       {overview && (
         <div className="social-follow-details">
-          <PersonList title="Followers" people={overview.followers} />
-          <PersonList title="Following" people={overview.following} />
+          <PersonList
+            title="Followers"
+            people={overview.followers}
+            badgesByUsername={badgesByUsername}
+            badgeLoading={badgeLoading}
+          />
+          <PersonList
+            title="Following"
+            people={overview.following}
+            badgesByUsername={badgesByUsername}
+            badgeLoading={badgeLoading}
+          />
           {isOwner && (
             <section id="social-follow-requests" className="social-follow-list social-follow-requests" aria-label="Incoming follow requests">
               <h4>Incoming requests <span>{overview.incomingRequests.length}</span></h4>
@@ -229,11 +333,25 @@ export default function SocialFollowWidget() {
                 <ul>
                   {overview.incomingRequests.map((request) => (
                     <li key={request.id} className="social-follow-request">
-                      <a href={request.requester.profileUrl} target="_blank" rel="noreferrer">
-                        <img src={request.requester.avatarUrl} alt="" loading="lazy" />
-                        <span>{request.requester.displayName || request.requester.username}</span>
-                        <small>@{request.requester.username}</small>
-                      </a>
+                      <div className="social-follow-request-person">
+                        <a href={request.requester.profileUrl} target="_blank" rel="noreferrer">
+                          <img
+                            src={getAccountAvatarUrl(
+                              badgesByUsername.get(request.requester.username.toLowerCase()),
+                              request.requester.avatarUrl,
+                              request.requester.username,
+                            )}
+                            alt=""
+                            loading="lazy"
+                          />
+                          <span>{request.requester.displayName || request.requester.username}</span>
+                        </a>
+                        <AccountBadges
+                          username={request.requester.username}
+                          account={badgesByUsername.get(request.requester.username.toLowerCase())}
+                          loading={badgeLoading}
+                        />
+                      </div>
                       <div className="social-follow-request-actions">
                         <button className="primary-button" type="button" disabled={busy} onClick={() => void runAction(`/api/social/requests/${encodeURIComponent(request.id)}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'accept' }) }, 'Follow request accepted.')}>Accept</button>
                         <button className="secondary-button" type="button" disabled={busy} onClick={() => void runAction(`/api/social/requests/${encodeURIComponent(request.id)}/respond`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decline' }) }, 'Follow request declined.')}>Decline</button>
@@ -257,9 +375,22 @@ export default function SocialFollowWidget() {
               {sitesToBrowse.map((site) => (
                 <li key={site.login}>
                   <a href={site.url}>
+                    <img
+                      src={getAccountAvatarUrl(
+                        badgesByUsername.get(site.login.toLowerCase()),
+                        null,
+                        site.login,
+                      )}
+                      alt=""
+                      loading="lazy"
+                    />
                     <span>{site.label}</span>
-                    <small>@{site.login}</small>
                   </a>
+                  <AccountBadges
+                    username={site.login}
+                    account={badgesByUsername.get(site.login.toLowerCase())}
+                    loading={badgeLoading}
+                  />
                 </li>
               ))}
             </ul>
