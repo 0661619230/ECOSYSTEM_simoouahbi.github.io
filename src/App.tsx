@@ -1,5 +1,6 @@
 import SocialFollowWidget from './components/SocialFollowWidget';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
+import { EcoPreferencesPanel } from '@eco/browser-preferences/react';
 import { ECO_STORAGE_KEYS, readEcoCookie, setEcoCookie, writeSessionPreference } from './clientStorage';
 import {
   ArrowUpRight,
@@ -142,6 +143,7 @@ function EcoRightSidebar({
               <span>{theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}</span>
             </button>
           </section>
+          <EcoPreferencesPanel />
           <section className="settings-section">
             <h3>Install this app</h3>
             <PwaInstallButton />
