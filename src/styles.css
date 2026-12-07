@@ -136,7 +136,7 @@ a { color: inherit; }
 .secondary-button:hover { border-color: rgba(136, 152, 255, 0.65); background: var(--accent-soft); }
 .hero-caption { margin: 1.5rem 0 0; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.02em; }
 .content-section { max-width: 1050px; margin: 0 auto; padding: clamp(3rem, 7vw, 6.5rem) 0; }
-.intro-section { width: min(100%, 1300px); max-width: 1300px; height: 500px; min-height: 500px; display: flex; flex-direction: column; justify-content: center; padding: 2rem clamp(0rem, 2vw, 1.5rem); }
+.intro-section { width: min(100%, 1300px); max-width: 1300px; height: auto; min-height: 500px; display: flex; flex-direction: column; justify-content: center; padding: 2rem clamp(0rem, 2vw, 1.5rem); }
 .section-heading { max-width: 680px; margin: 0 auto 2.2rem; padding: clamp(0.85rem, 2vw, 1.4rem); border: 1px solid var(--glass-border); border-radius: 1rem; background: transparent; backdrop-filter: blur(8px); text-align: center; }
 .section-heading h2, .listen-card h2, .source-section h2 { margin: 0.55rem 0 0.75rem; font: 600 clamp(1.65rem, 3.4vw, 2.5rem)/1.2 Arial, sans-serif; letter-spacing: -0.04em; }
 .section-heading p, .source-section p, .listen-card > p { margin: 0; color: var(--muted); font-size: 0.95rem; line-height: 1.7; }
