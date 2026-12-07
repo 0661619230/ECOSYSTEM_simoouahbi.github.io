@@ -182,7 +182,7 @@
 .hero-content h1, .about-hero h1 { margin: 1.15rem 0 1.25rem; font: 700 clamp(2.35rem, 5.6vw, 4.8rem)/1.08 Arial, sans-serif; letter-spacing: -0.065em; }
 .about-hero { max-width: 860px; margin: 0 auto; padding: clamp(5rem, 14vh, 9rem) 0 3rem; text-align: center; }
 .about-hero h1 { font-size: clamp(2.7rem, 6vw, 4.8rem); }
-.intro-section { width: min(100%, 1300px); max-width: 1300px; height: 500px; min-height: 500px; display: flex; flex-direction: column; justify-content: center; padding: 2rem clamp(0rem, 2vw, 1.5rem); }
+.intro-section { width: min(100%, 1300px); max-width: 1300px; height: auto; min-height: 500px; display: flex; flex-direction: column; justify-content: center; padding: 2rem clamp(0rem, 2vw, 1.5rem); }
 .section-heading { max-width: 680px; margin: 0 auto 2.2rem; padding: clamp(0.85rem, 2vw, 1.4rem); border: 1px solid var(--glass-border); border-radius: 1rem; background: transparent; text-align: center; }
 .feature-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .feature-card { min-height: 205px; border-color: var(--glass-border); background: transparent; backdrop-filter: blur(8px); }
